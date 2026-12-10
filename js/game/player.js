@@ -141,7 +141,8 @@ export class Player {
       const crossed = (p) => (prevPhase <= this.phase ? p > prevPhase && p <= this.phase : p > prevPhase || p <= this.phase);
       const inten = gaitForSound === 'canter' ? 1.0 : gaitForSound === 'trot' ? 0.82 : 0.62;
       const surf = this.inWater ? 'water' : this.surface;
-      for (const [p, side] of ff) if (crossed(p)) audio.hoof(surf, inten * (0.9 + Math.random() * 0.15), side * 0.18);
+      const pitches = gaitForSound === 'canter' ? [0.92, 1.05, 1.0, 1.2] : gaitForSound === 'trot' ? [1.0, 1.06, 1.08, 1.02] : [0.96, 1.1, 1.0, 1.14];
+      ff.forEach(([p, side], i) => { if (crossed(p)) audio.hoof(surf, inten * (0.9 + Math.random() * 0.15), side * 0.18, pitches[i]); });
       if (gaitForSound === 'canter' && crossed(0.46)) audio.breath(0.9);
       if (gaitForSound === 'trot' && crossed(0.3)) { this.breathCount++; if (this.breathCount % 2 === 0) audio.breath(0.45); }
     }

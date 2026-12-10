@@ -303,46 +303,60 @@ export class AudioManager {
   }
 
   // ---------------- 馬の音 ----------------
-  hoof(surface, intensity = 1, pan = 0) {
+  // 蹄の音：木をたたくような「パカッ」という乾いた音を主役に、低い響きを少し重ねる
+  // pitch は蹄ごとの音の高さの違い（パカラッのリズム感を出す）
+  hoof(surface, intensity = 1, pan = 0, pitch = 1) {
     if (!this.ready || this.ctx.state !== 'running') return;
     const c = this.ctx, t = c.currentTime + 0.005;
     const out = this._pan(pan); out.connect(this.busHoof);
-    const send = this._gain(0.12); out.connect(send); send.connect(this.reverb);
-    const v = intensity * rand(0.82, 1.08);
-    // 低音の「ドッ」
-    const thumpF = { dirt: 110, grass: 95, leaves: 100, sand: 80, rock: 140, gravel: 120, water: 90 }[surface] || 100;
-    const thumpG = { dirt: 0.55, grass: 0.38, leaves: 0.42, sand: 0.3, rock: 0.5, gravel: 0.45, water: 0.25 }[surface] ?? 0.4;
-    const o = c.createOscillator(), og = this._gain(0);
-    o.frequency.setValueAtTime(thumpF * rand(0.9, 1.1), t); o.frequency.exponentialRampToValueAtTime(42, t + 0.09);
-    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(thumpG * v, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.15);
-    // 表面の質感（ノイズ）
+    const send = this._gain(0.14); out.connect(send); send.connect(this.reverb);
+    const v = intensity * rand(0.85, 1.08);
+    // 地面ごとの「パカッ」の高さ・強さ・こもり具合
+    const P = {
+      dirt:   { f: 980,  g: 0.30, lp: 5200, thump: 0.18 },
+      rock:   { f: 1250, g: 0.36, lp: 8000, thump: 0.12 },
+      gravel: { f: 1100, g: 0.26, lp: 6500, thump: 0.14 },
+      grass:  { f: 820,  g: 0.17, lp: 2600, thump: 0.20 },
+      leaves: { f: 860,  g: 0.18, lp: 3000, thump: 0.18 },
+      sand:   { f: 700,  g: 0.10, lp: 1800, thump: 0.18 },
+      water:  { f: 700,  g: 0.05, lp: 1500, thump: 0.10 },
+    }[surface] || { f: 900, g: 0.2, lp: 3500, thump: 0.18 };
+    const tone = this._filter('lowpass', P.lp, 0.7); tone.connect(out);
+    const f0 = P.f * pitch * rand(0.95, 1.05);
+    // 中空の木のような2つの響き
+    for (const [mul, g, dur] of [[1, 1, 0.075], [2.35, 0.35, 0.045]]) {
+      const o = c.createOscillator(), og = this._gain(0);
+      o.type = mul === 1 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f0 * mul, t); o.frequency.exponentialRampToValueAtTime(f0 * mul * 0.72, t + dur);
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(P.g * g * v, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(og); og.connect(tone); o.start(t); o.stop(t + dur + 0.02);
+    }
+    // 当たった瞬間の「カッ」
     const burst = (buf, type, freq, Q, g, dur, delay = 0) => {
       const s = this._src(buf, false), f = this._filter(type, freq, Q), gg = this._gain(0), st = t + delay;
-      gg.gain.setValueAtTime(0, st); gg.gain.linearRampToValueAtTime(g * v, st + 0.003); gg.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+      gg.gain.setValueAtTime(0, st); gg.gain.linearRampToValueAtTime(g * v, st + 0.002); gg.gain.exponentialRampToValueAtTime(0.0001, st + dur);
       s.connect(f); f.connect(gg); gg.connect(out); s.start(st, Math.random() * 3); s.stop(st + dur + 0.02);
       return f;
     };
+    burst(this.white, 'bandpass', 2600 * pitch, 2.5, P.g * 0.55, 0.018);
+    // 低い響き（控えめ）
+    const o = c.createOscillator(), og = this._gain(0);
+    o.frequency.setValueAtTime(150 * rand(0.9, 1.1), t); o.frequency.exponentialRampToValueAtTime(60, t + 0.07);
+    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(P.thump * v, t + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.1);
+    // 地面の質感
     switch (surface) {
-      case 'dirt': burst(this.white, 'bandpass', 900, 1.2, 0.32, 0.06); burst(this.pink, 'lowpass', 500, 0.7, 0.25, 0.09); break;
-      case 'grass': burst(this.pink, 'lowpass', 650, 0.7, 0.22, 0.08); burst(this.white, 'highpass', 3500, 0.7, 0.06, 0.12, 0.01); break;
-      case 'leaves':
-        burst(this.pink, 'lowpass', 600, 0.7, 0.2, 0.07);
-        for (let i = 0; i < 4; i++) burst(this.white, 'bandpass', rand(2500, 5000), 2, 0.07, 0.03, i * 0.012 + Math.random() * 0.02);
-        break;
-      case 'sand': burst(this.pink, 'lowpass', 420, 0.6, 0.3, 0.14); burst(this.white, 'bandpass', 2200, 0.8, 0.05, 0.12, 0.01); break;
-      case 'rock': burst(this.white, 'bandpass', 2600, 3, 0.35, 0.035); burst(this.white, 'bandpass', 1250, 8, 0.25, 0.09); break;
-      case 'gravel':
-        burst(this.pink, 'lowpass', 700, 0.7, 0.2, 0.07);
-        for (let i = 0; i < 6; i++) burst(this.white, 'bandpass', rand(1800, 4000), 3, 0.09, 0.025, i * 0.01 + Math.random() * 0.02);
-        break;
+      case 'grass': burst(this.white, 'highpass', 3500, 0.7, 0.05, 0.1, 0.01); break;
+      case 'leaves': for (let i = 0; i < 3; i++) burst(this.white, 'bandpass', rand(2500, 5000), 2, 0.06, 0.03, 0.01 + i * 0.012); break;
+      case 'sand': burst(this.pink, 'lowpass', 500, 0.6, 0.22, 0.12); break;
+      case 'gravel': for (let i = 0; i < 5; i++) burst(this.white, 'bandpass', rand(1800, 4000), 3, 0.08, 0.025, i * 0.01 + Math.random() * 0.02); break;
       case 'water': {
         const f = burst(this.white, 'bandpass', 800, 1.2, 0.35, 0.28);
         f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.2);
         burst(this.pink, 'highpass', 3000, 0.7, 0.12, 0.35, 0.03);
         break;
       }
-      default: burst(this.pink, 'lowpass', 600, 0.7, 0.2, 0.08);
+      default: break;
     }
   }
 
