@@ -2,9 +2,9 @@
 //  一人称視点の馬：首・頭部・耳・たてがみ・馬具の手続き的モデルとアニメーション
 //  座標系：騎乗者の目の位置が原点、-Z が前方
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { hairTexture, maneTexture } from '../world/textures.js?v=20261210-183154';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { hairTexture, maneTexture, softDotTexture } from '../world/textures.js?v=20261210-184504';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-184504';
 
 const COAT = new THREE.Color('#8a4a26');
 const DARK = new THREE.Color('#2b1a12');
@@ -317,6 +317,50 @@ export class HorseRig {
     this.handR = new THREE.Vector3(0.12, -0.8, -0.36);
   }
 
+  // 冬の白い息
+  setBreathVisible(on) {
+    this.breathOn = on;
+    if (!this.puffs) {
+      this.puffs = [];
+      const nf = this._frame(0.93, true);
+      this.nostril = nf.c.clone().addScaledVector(nf.U, nf.u * 0.4);
+      this.breathDir = nf.T.clone().multiplyScalar(0.6).add(new THREE.Vector3(0, -0.15, -0.5)).normalize();
+      for (let i = 0; i < 10; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTexture(), color: '#f4f8fb', transparent: true, opacity: 0, depthWrite: false }));
+        sp.visible = false; sp.userData.life = 0;
+        this.neckInner.add(sp); this.puffs.push(sp);
+      }
+      this.breathPhase = 0; this.breathTimer = 0;
+    }
+    if (!on) this.puffs.forEach((p) => (p.visible = false));
+  }
+
+  _puff(strength) {
+    const p = this.puffs.find((q) => q.userData.life <= 0);
+    if (!p) return;
+    p.userData.life = 1; p.userData.str = strength;
+    p.position.copy(this.nostril); p.visible = true;
+  }
+
+  _updatePuffs(dt, s) {
+    if (!this.breathOn || !this.puffs) return;
+    // 駈歩は1完歩ごと、ほかは数秒ごとに息を吐く
+    if (s.w.canter > 0.5) { if (this.breathPhase < 0.46 && s.phase >= 0.46) this._puff(1); }
+    else { this.breathTimer -= dt; if (this.breathTimer <= 0) { this.breathTimer = s.w.trot > 0.5 ? 1.3 : 2.8 + Math.random(); this._puff(s.w.trot > 0.5 ? 0.8 : 0.55); } }
+    this.breathPhase = s.phase;
+    for (const p of this.puffs) {
+      const u = p.userData;
+      if (u.life <= 0) continue;
+      u.life -= dt / 1.3;
+      const k = 1 - u.life;
+      p.position.addScaledVector(this.breathDir, dt * (0.5 - k * 0.3));
+      p.position.y += dt * 0.05;
+      p.scale.setScalar(0.06 + k * 0.45 * u.str);
+      p.material.opacity = Math.max(0, Math.sin(Math.min(1, k * 3) * Math.PI * 0.5) * (1 - k) * 0.45 * u.str);
+      if (u.life <= 0) p.visible = false;
+    }
+  }
+
   _frame(t, head = false) {
     const cv = head ? this.hcurve : this.curve, ip = head ? this.hinterp : this.interp;
     const c = cv.getPointAt(t), T = cv.getTangentAt(t);
@@ -431,6 +475,7 @@ export class HorseRig {
     this.uniforms.uTime.value = t;
     this.uniforms.uSway.value = 0.15 + s.speed * 0.12 + w.canter * 0.4;
 
+    this._updatePuffs(dt, s);
     this._updateReins(0.07 + w.stop * 0.06 + this.graze * -0.04);
   }
 }

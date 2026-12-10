@@ -1,14 +1,15 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-183154';
-import { STAGES } from '../data/stages.js?v=20261210-183154';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-183154';
-import { collection } from '../game/collection.js?v=20261210-183154';
-import { growth } from '../game/growth.js?v=20261210-183154';
-import { saveManager } from '../core/save.js?v=20261210-183154';
-import { paperDataURL } from '../world/textures.js?v=20261210-183154';
-import { AudioManager } from '../core/audio.js?v=20261210-183154';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-184504';
+import { STAGES } from '../data/stages.js?v=20261210-184504';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-184504';
+import { collection } from '../game/collection.js?v=20261210-184504';
+import { growth } from '../game/growth.js?v=20261210-184504';
+import { saveManager } from '../core/save.js?v=20261210-184504';
+import { paperDataURL } from '../world/textures.js?v=20261210-184504';
+import { AudioManager } from '../core/audio.js?v=20261210-184504';
+import { SEASONS, SEASON_ORDER } from '../data/seasons.js?v=20261210-184504';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,8 +24,10 @@ const STAGE_ART = {
   coast: ['#6fa6dc', '#dcecf4', '#d9c9a0', '#2f6f9a', 'sea'],
   grassland: ['#7f9fcf', '#f2d9b0', '#8aa24a', '#5f7a32', 'hills'],
 };
-function artSVG(id) {
-  const [sky1, sky2, g1, g2, kind] = STAGE_ART[id] || STAGE_ART.forest;
+function artSVG(id, season = 'spring') {
+  let [sky1, sky2, g1, g2, kind] = STAGE_ART[id] || STAGE_ART.forest;
+  if (season === 'winter') { sky1 = '#a9bccf'; sky2 = '#e6ecf0'; if (kind !== 'sea') g1 = '#e9eef2'; g2 = kind === 'sea' ? '#3f6a86' : '#c9d3db'; }
+  if (season === 'summer') { sky1 = '#3f7fd6'; g1 = kind === 'sea' ? g1 : '#5f8f2a'; }
   let fg = '';
   if (kind === 'trees') { for (let i = 0; i < 14; i++) { const x = i * 24 - 10 + (i % 3) * 6, h = 60 + (i * 37) % 40; fg += `<path d="M${x} 200 L${x + 14} ${200 - h} L${x + 28} 200Z" fill="${g2}" opacity="${0.75 + (i % 2) * 0.25}"/>`; } }
   if (kind === 'river') fg = `<path d="M130 200 C120 170 160 150 150 120 C145 105 165 100 160 96 L172 96 C176 104 160 112 168 126 C180 150 150 170 170 200Z" fill="#cfe6ee" opacity=".85"/>`;
@@ -55,23 +58,26 @@ export class UI {
 
   // ---------- ローディング ----------
   loading(stage, p, msg) {
-    $('#load-stage').textContent = stage ? `${stage.index}　${stage.name}` : GAME.title;
+    $('#load-stage').textContent = stage ? `${stage.index}　${stage.name}${stage.season && stage.season.id !== 'spring' ? '・' + stage.season.name : ''}` : GAME.title;
     $('#load-msg').textContent = msg || '';
     $('#load-bar').style.width = `${Math.round(p * 100)}%`;
   }
 
   // ---------- ステージ選択 ----------
-  renderStages(onSelect) {
+  renderStages(onSelect, season = 'spring', onSeason = null) {
+    const seg = $('#season-seg');
+    seg.innerHTML = SEASON_ORDER.map((id) => `<button data-se="${id}" class="${id === season ? 'on' : ''}">${SEASONS[id].name}</button>`).join('');
+    $$('button', seg).forEach((b) => b.addEventListener('click', () => onSeason && onSeason(b.dataset.se)));
     const box = $('#stage-cards');
     box.innerHTML = '';
     for (const st of STAGES) {
       const p = collection.stageProgress(st.id);
-      const art = this.thumbs[st.id] || artSVG(st.id);
+      const art = this.thumbs[`${st.id}_${season}`] || (season === 'spring' && this.thumbs[st.id]) || artSVG(st.id, season);
       const b = document.createElement('button');
       b.className = 'stage-card';
       b.innerHTML = `<div class="stage-art" style="background-image:url('${art}')"></div>
         <div class="stage-info">
-          <div class="stage-no">STAGE ${st.index}</div>
+          <div class="stage-no">STAGE ${st.index}${season !== 'spring' ? `　${SEASONS[season].name}` : ''}</div>
           <div class="stage-name">${esc(st.name)}</div><div class="stage-en">${st.nameEn}</div>
           <div class="stage-desc">${esc(st.desc)}</div>
           <div class="bar"><i style="width:${Math.round(p.ratio * 100)}%"></i></div>
@@ -108,7 +114,8 @@ export class UI {
     } else {
       sub.innerHTML = STAGES.map((s) => { const p = collection.natureProgress(s.id); return `<button class="subtab ${s.id === this.colStage ? 'active' : ''} ${p.done === p.total ? 'done' : ''}" data-st="${s.id}">${s.name}<small>${p.done}/${p.total}</small></button>`; }).join('');
       $$('.subtab', sub).forEach((b) => b.addEventListener('click', () => { this.colStage = b.dataset.st; this.renderCollection(); }));
-      list = natureItemsOf(this.colStage).sort((a, b) => ITEMS.rarity[a.rarity].order - ITEMS.rarity[b.rarity].order);
+      const byR = (a, b) => ITEMS.rarity[a.rarity].order - ITEMS.rarity[b.rarity].order;
+      list = [{ sec: '通年' }, ...natureItemsOf(this.colStage, null).sort(byR), { sec: '夏限定' }, ...natureItemsOf(this.colStage, 'summer').sort(byR), { sec: '冬限定' }, ...natureItemsOf(this.colStage, 'winter').sort(byR)];
       prog = collection.natureProgress(this.colStage);
       title = `自然図鑑・${stageName(this.colStage)}`;
       note = 'ステージごとの草花や木の実、石や貝殻の記録。同じものを何度見つけても、記録は一度だけ。';
@@ -119,6 +126,7 @@ export class UI {
     $('#col-prog-pct').textContent = `${Math.round((prog.done / prog.total) * 100)}%`;
     $('#col-note').textContent = note;
     for (const def of list) {
+      if (def.sec) { const h = document.createElement('div'); h.className = 'col-sec'; h.textContent = def.sec; grid.appendChild(h); continue; }
       const known = collection.has(def.id);
       const el = document.createElement('button');
       el.className = `col-item ${known ? '' : 'unknown'} ${known && def.rarity === 'LEGENDARY' ? 'legendary' : ''}`;
@@ -145,10 +153,11 @@ export class UI {
     if (known) {
       meta.push(['分類', def.category === 'treasure' ? '宝物' : def.category === 'recovery' ? '回復アイテム' : '自然']);
       if (def.effect?.stamina) meta.push(['効果', `スタミナ +${def.effect.stamina}`]);
+      if (def.season) meta.push(['季節', `${SEASONS[def.season].name}限定`]);
       meta.push(['発見した場所', stageName(e.firstStage)]);
       meta.push(['見つけた回数', `${e.count} 回`]);
       meta.push(['最初の発見', new Date(e.firstAt).toLocaleDateString('ja-JP')]);
-    } else if (def.category !== 'treasure') meta.push(['ヒント', `${stageName(def.stage)}で見つかる`]);
+    } else if (def.category !== 'treasure') meta.push(['ヒント', `${stageName(def.stage)}${def.season ? `の${SEASONS[def.season].name}` : ''}で見つかる`]);
     $('#det-meta').innerHTML = meta.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
     $('#col-detail').classList.remove('hidden');
   }
@@ -229,7 +238,10 @@ export class UI {
   }
 
   // ---------- HUD ----------
-  setStageLabel(st) { $('#hud-stage').innerHTML = `<small>STAGE ${st.index}</small>${esc(st.name)}`; $('#pause-stage').textContent = `${st.index}　${st.name}`; }
+  setStageLabel(st) {
+    const se = st.season && st.season.id !== 'spring' ? `・${st.season.name}` : '';
+    $('#hud-stage').innerHTML = `<small>STAGE ${st.index}</small>${esc(st.name)}${se}`; $('#pause-stage').textContent = `${st.index}　${st.name}${se}`;
+  }
 
   setStamina(v, max, exhausted) {
     const fill = $('#stam-fill');

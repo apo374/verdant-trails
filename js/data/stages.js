@@ -24,6 +24,10 @@ export const STAGES = [
     palette: { grassA: '#5d7a35', grassB: '#7d9440', floor: '#6b5a3a', floor2: '#4f5a2c', dirt: '#8a7250', rock: '#7d7b72', sand: '#b8a57d' },
     grassColor: ['#4f6e2a', '#9fb257'],
     ambience: 'forest',
+    seasonSpawns: {
+      summer: [{ item: 's_cicada_shell', rule: 'treeRoot', count: 5 }, { item: 's_yamayuri', rule: 'pathside', count: 3 }, { item: 's_beetle', rule: 'treeRoot', count: 2, treeType: 'broadleaf' }],
+      winter: [{ item: 'w_winter_bud', rule: 'treeRoot', count: 5, treeType: 'broadleaf' }, { item: 'w_mistletoe', rule: 'treeRoot', count: 3 }, { item: 'w_snowflake', rule: 'near', at: 'viewpoint', radius: 30, count: 2 }],
+    },
     spawns: [
       { item: 'apple', rule: 'treeRoot', count: 7, treeType: 'broadleaf' },
       { item: 'pinecone', rule: 'treeRoot', count: 6, treeType: 'conifer' },
@@ -55,6 +59,10 @@ export const STAGES = [
     palette: { grassA: '#557a34', grassB: '#78953f', floor: '#5f6a34', floor2: '#4c5a2e', dirt: '#86735a', rock: '#858479', sand: '#a59d88' },
     grassColor: ['#4a6e2c', '#98b558'],
     ambience: 'stream',
+    seasonSpawns: {
+      summer: [{ item: 's_tsuyukusa', rule: 'waterEdge', count: 5 }, { item: 's_river_crab', rule: 'rock', count: 3 }, { item: 's_kingfisher', rule: 'waterEdge', count: 2 }],
+      winter: [{ item: 'w_frost_leaf', rule: 'waterEdge', count: 5 }, { item: 'w_ice_piece', rule: 'waterEdge', count: 3 }, { item: 'w_icicle', rule: 'near', at: 'waterfall', radius: 18, count: 2 }, { item: 'hay', rule: 'pathside', count: 4 }],
+    },
     spawns: [
       { item: 'young_grass', rule: 'waterEdge', count: 7 },
       { item: 'apple', rule: 'treeRoot', count: 3, treeType: 'broadleaf' },
@@ -88,6 +96,10 @@ export const STAGES = [
     palette: { grassA: '#6e8a3e', grassB: '#93a556', floor: '#7a6e48', floor2: '#5c6a35', dirt: '#a08a62', rock: '#7c776d', sand: '#e2d3ac' },
     grassColor: ['#6a8638', '#b4c070'],
     ambience: 'coast',
+    seasonSpawns: {
+      summer: [{ item: 's_hamahirugao', rule: 'beach', count: 5 }, { item: 's_sakuragai', rule: 'shoreline', count: 3 }, { item: 's_starfish', rule: 'near', at: 'tidepool', radius: 10, count: 2 }],
+      winter: [{ item: 'w_hamanasu', rule: 'beach', count: 5 }, { item: 'w_gull_feather', rule: 'shoreline', count: 3 }, { item: 'w_suisen', rule: 'near', at: 'lighthouse', radius: 26, count: 2 }],
+    },
     spawns: [
       { item: 'white_pebble', rule: 'beach', count: 7 },
       { item: 'shell_piece', rule: 'beach', count: 6 },
@@ -123,6 +135,10 @@ export const STAGES = [
     palette: { grassA: '#6c8a36', grassB: '#9aa94a', floor: '#7a7a3c', floor2: '#5d7232', dirt: '#957a52', rock: '#8a857a', sand: '#c2ad84' },
     grassColor: ['#5c7c2c', '#c2c266'],
     ambience: 'grassland',
+    seasonSpawns: {
+      summer: [{ item: 's_watermelon', rule: 'near', at: 'field', radius: 14, count: 3 }, { item: 's_hozuki', rule: 'meadow', count: 3 }, { item: 's_wheat', rule: 'near', at: 'eastKnoll', radius: 20, count: 2 }],
+      winter: [{ item: 'w_nanten', rule: 'meadow', count: 5 }, { item: 'w_holly', rule: 'treeRoot', count: 3 }, { item: 'w_fukinoto', rule: 'near', at: 'pondHollow', radius: 18, count: 2 }],
+    },
     spawns: [
       { item: 'clover', rule: 'meadow', count: 7 },
       { item: 'dandelion', rule: 'meadow', count: 6 },

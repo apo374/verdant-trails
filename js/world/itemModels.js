@@ -2,10 +2,10 @@
 //  アイテムの3Dモデル（すべて手続き的に生成）
 //  items.js の model.type に対応する関数を追加すれば新しい形を増やせる
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { mulberry32 } from './noise.js?v=20261210-183154';
-import { droopStrip, bentTube, mergeGeometries } from './geo.js?v=20261210-183154';
-import { hayTexture, barkTexture } from './textures.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { mulberry32 } from './noise.js?v=20261210-184504';
+import { droopStrip, bentTube, mergeGeometries } from './geo.js?v=20261210-184504';
+import { hayTexture, barkTexture } from './textures.js?v=20261210-184504';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.6, metalness: o.m ?? 0, emissive: o.e || '#000000', emissiveIntensity: o.ei ?? 1, transparent: !!o.t, opacity: o.op ?? 1, side: o.side || THREE.FrontSide, flatShading: !!o.flat });
 const metal = (color) => std(color, { r: 0.28, m: 1.0 });
@@ -290,6 +290,159 @@ const B = {
         leaf.rotation.x = -Math.PI / 2 + 0.2; leaf.position.set(ox + Math.cos(a) * 0.028, 0.1, oz + Math.sin(a) * 0.028); g.add(leaf);
       }
     }
+    return g;
+  },
+  // ---------- 季節限定 ----------
+  cicada() {
+    const g = new THREE.Group();
+    const mat = std('#a5743a', { r: 0.35, t: true, op: 0.85 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), mat); body.scale.set(0.8, 0.7, 1.6); body.position.y = 0.04; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), mat); head.scale.set(1.3, 0.8, 0.9); head.position.set(0, 0.045, -0.085); g.add(head);
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1, z = -0.04 + Math.floor(i / 2) * 0.035;
+      const leg = new THREE.Mesh(bentTube([[side * 0.03, 0.03, z], [side * 0.06, 0.03, z - 0.01], [side * 0.075, 0.0, z + 0.01]], 0.005, 0.003, 4, { segs: 3 }), mat);
+      g.add(leg);
+    }
+    return g;
+  },
+  beetle() {
+    const g = new THREE.Group();
+    const shell = std('#3a1e10', { r: 0.18, m: 0.2 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 10), shell); b.scale.set(1, 0.6, 1.4); b.position.y = 0.045; g.add(b);
+    const th = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), shell); th.scale.set(1.1, 0.7, 0.9); th.position.set(0, 0.05, -0.085); g.add(th);
+    const horn = new THREE.Mesh(bentTube([[0, 0.05, -0.11], [0, 0.09, -0.15], [0, 0.12, -0.14]], 0.011, 0.005, 5, { segs: 4 }), shell); g.add(horn);
+    const horn2 = new THREE.Mesh(bentTube([[0, 0.07, -0.09], [0, 0.09, -0.12]], 0.008, 0.004, 5, { segs: 2 }), shell); g.add(horn2);
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1, z = -0.04 + Math.floor(i / 2) * 0.04;
+      g.add(new THREE.Mesh(bentTube([[side * 0.04, 0.03, z], [side * 0.08, 0.025, z + 0.01], [side * 0.095, 0.0, z + 0.02]], 0.005, 0.003, 4, { segs: 3 }), shell));
+    }
+    return g;
+  },
+  crab(m) {
+    const g = new THREE.Group();
+    const mat = std(m.color, { r: 0.4 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 8), mat); b.scale.set(1.3, 0.45, 1); b.position.y = 0.03; g.add(b);
+    for (const side of [-1, 1]) {
+      const claw = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 6), mat); claw.scale.set(1, 0.7, 1.4); claw.position.set(side * 0.06, 0.035, -0.06); g.add(claw);
+      for (let i = 0; i < 4; i++) g.add(new THREE.Mesh(bentTube([[side * 0.05, 0.025, -0.02 + i * 0.018], [side * 0.09, 0.03, -0.02 + i * 0.022], [side * 0.11, 0.0, -0.01 + i * 0.025]], 0.005, 0.003, 4, { segs: 3 }), mat));
+    }
+    for (const side of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), std('#111')); e.position.set(side * 0.015, 0.055, -0.045); g.add(e); }
+    return g;
+  },
+  feather(m) {
+    const g = new THREE.Group();
+    const geo = new THREE.ShapeGeometry(leafShape('oval'), 6);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) * 0.55); p.setZ(i, Math.sin(p.getY(i) * 1.5) * 0.08); }
+    geo.computeVertexNormals();
+    const f = new THREE.Mesh(geo, std(m.color, { side: THREE.DoubleSide, r: 0.35, m: 0.15 }));
+    f.scale.setScalar(0.16); f.rotation.set(-Math.PI / 2 + 0.1, 0, 0.4); f.position.y = 0.02; g.add(f);
+    const q = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.36, 4), std('#efe8dc'));
+    q.rotation.set(Math.PI / 2, 0, 0.4); q.position.y = 0.025; g.add(q);
+    return g;
+  },
+  starfish(m) {
+    const g = new THREE.Group();
+    const s = new THREE.Shape();
+    for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.045 : 0.13; (i ? s.lineTo : s.moveTo).call(s, Math.cos(a) * r, Math.sin(a) * r); }
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 });
+    const st = new THREE.Mesh(geo, std(m.color, { r: 0.75 })); st.rotation.x = -Math.PI / 2; st.position.y = 0.015; g.add(st);
+    return g;
+  },
+  watermelon() {
+    const g = new THREE.Group();
+    const flesh = new THREE.Shape(); flesh.moveTo(-0.14, 0); flesh.absarc(0, 0, 0.14, Math.PI, 0, true); flesh.lineTo(-0.14, 0);
+    const ex = { depth: 0.05, bevelEnabled: false };
+    const red = new THREE.Mesh(new THREE.ExtrudeGeometry(flesh, ex), std('#e8483e', { r: 0.6 }));
+    red.rotation.x = Math.PI; red.position.set(0, 0.0, 0.025); g.add(red);
+    const rind = new THREE.Mesh(new THREE.TorusGeometry(0.143, 0.012, 6, 24, Math.PI), std('#2f6a2a', { r: 0.5 }));
+    rind.rotation.z = Math.PI; g.add(rind);
+    for (let i = 0; i < 7; i++) { const sd = new THREE.Mesh(new THREE.SphereGeometry(0.007, 6, 4), std('#1a1410')); sd.scale.set(0.7, 1.2, 0.5); const a = Math.PI + 0.4 + i * 0.33; sd.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0.027); g.add(sd); }
+    const w = new THREE.Group(); g.rotation.x = -1.2; g.position.y = 0.04; w.add(g);
+    return w;
+  },
+  lantern(m) {
+    const g = new THREE.Group();
+    const geo = new THREE.SphereGeometry(0.06, 10, 10);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)); const r = 1 + 0.12 * Math.cos(a * 5); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); p.setY(i, y < 0 ? y * 1.5 : y); }
+    geo.computeVertexNormals();
+    const l = new THREE.Mesh(geo, std(m.color, { r: 0.7, t: true, op: 0.92 })); l.position.y = 0.09; g.add(l);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.08, 4), std('#5a6a2a')); st.position.y = 0.17; g.add(st);
+    const l2 = l.clone(); l2.scale.setScalar(0.75); l2.position.set(0.09, 0.07, 0.03); g.add(l2);
+    return g;
+  },
+  wheat() {
+    const g = new THREE.Group();
+    const gold = std('#d8b456', { r: 0.6 });
+    for (let k = 0; k < 3; k++) {
+      const stalk = new THREE.Mesh(bentTube([[0, 0, 0], [0.02 * k, 0.15, 0.01], [0.05 * k - 0.04, 0.3, 0.02 * k]], 0.004, 0.003, 4, { segs: 4 }), gold);
+      g.add(stalk);
+      for (let i = 0; i < 10; i++) {
+        const gr = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), gold); gr.scale.set(0.8, 1.5, 0.8);
+        gr.position.set(0.05 * k - 0.04 + (i % 2 ? 0.007 : -0.007), 0.3 + i * 0.012, 0.02 * k); g.add(gr);
+      }
+    }
+    const w = new THREE.Group(); g.rotation.z = Math.PI / 2 - 0.2; g.position.set(0.15, 0.02, 0); w.add(g);
+    return w;
+  },
+  bud(m) {
+    const g = new THREE.Group();
+    if (m.round) {
+      for (let i = 0; i < 7; i++) {
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8, 0, Math.PI), std(m.color, { r: 0.6, side: THREE.DoubleSide }));
+        l.scale.set(0.8, 1.2, 0.8); l.rotation.y = i * 0.9; l.rotation.x = -0.2; l.position.y = 0.04; g.add(l);
+      }
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), std('#d8dc8a')); core.position.y = 0.06; g.add(core);
+    } else {
+      const twig = new THREE.Mesh(bentTube([[-0.15, 0.02, 0], [0, 0.03, 0.02], [0.15, 0.025, -0.01]], 0.008, 0.005, 5, { segs: 4 }), std('#5a4030', { r: 0.9 }));
+      g.add(twig);
+      for (const [x, a] of [[-0.06, 0.8], [0.04, -0.7], [0.15, 0]]) {
+        const b = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.04, 8), std(m.color, { r: 0.5 }));
+        b.position.set(x, 0.04, 0.01); b.rotation.z = a; g.add(b);
+      }
+    }
+    return g;
+  },
+  snowflake() {
+    const g = new THREE.Group();
+    const mat = std('#eaf6ff', { r: 0.1, e: '#bfe0ff', ei: 0.5, t: true, op: 0.92 });
+    for (let i = 0; i < 6; i++) {
+      const arm = new THREE.Group(); arm.rotation.y = (i / 6) * Math.PI * 2;
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, 0.11), mat); main.position.z = 0.055; arm.add(main);
+      for (const z of [0.04, 0.075]) for (const sd of [-1, 1]) {
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.004, 0.035), mat);
+        br.position.set(sd * 0.011, 0, z + 0.01); br.rotation.y = sd * 0.8; arm.add(br);
+      }
+      g.add(arm);
+    }
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.005, 6), mat); g.add(c);
+    g.position.y = 0.02; g.rotation.x = 0.15;
+    const w = new THREE.Group(); w.add(g); return w;
+  },
+  icicle() {
+    const g = new THREE.Group();
+    const mat = std('#e4f4ff', { r: 0.05, t: true, op: 0.75, e: '#cfe8ff', ei: 0.25 });
+    const geo = new THREE.ConeGeometry(0.03, 0.32, 10, 4);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); const r = 1 + 0.18 * Math.sin(y * 50); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); }
+    geo.computeVertexNormals();
+    const ic = new THREE.Mesh(geo, mat); ic.rotation.z = Math.PI / 2 + 0.1; ic.position.y = 0.03; g.add(ic);
+    const ic2 = ic.clone(); ic2.scale.setScalar(0.6); ic2.position.set(-0.02, 0.025, 0.05); ic2.rotation.y = 0.5; g.add(ic2);
+    return g;
+  },
+  holly() {
+    const g = new THREE.Group();
+    const s = new THREE.Shape();
+    s.moveTo(0, -1);
+    const pts = [[0.35, -0.7], [0.55, -0.75], [0.5, -0.35], [0.7, -0.2], [0.5, 0.1], [0.65, 0.35], [0.4, 0.45], [0.35, 0.8], [0, 1]];
+    pts.forEach(([x, y]) => s.lineTo(x, y));
+    [...pts].reverse().slice(1).forEach(([x, y]) => s.lineTo(-x, y)); s.lineTo(0, -1);
+    const lm = std('#1f5a2a', { side: THREE.DoubleSide, r: 0.25 });
+    for (const [a, x] of [[0.5, -0.04], [-0.6, 0.05], [2.4, 0.0]]) {
+      const l = new THREE.Mesh(new THREE.ShapeGeometry(s), lm); l.scale.setScalar(0.07); l.rotation.set(-Math.PI / 2 + 0.2, 0, a); l.position.set(x, 0.02, 0); g.add(l);
+    }
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), std('#c8202a', { r: 0.25 })); b.position.set(Math.cos(i * 2.1) * 0.018, 0.035, Math.sin(i * 2.1) * 0.018); g.add(b); }
     return g;
   },
   // ---------- 宝物 ----------

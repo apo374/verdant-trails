@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%232c3a2e%22/%3E%3Cpath d=%22M10 22c0-7 4-12 12-13-1 8-5 13-12 13z%22 fill=%22%23d9b56c%22/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=20261210-183154">
+<link rel="stylesheet" href="css/style.css?v=20261210-184504">
 </head>
 <body>
 <div id="app">
@@ -33,7 +33,7 @@
         <button class="menu-btn" data-go="settings"><span class="en">SETTINGS</span><span class="ja">設定</span></button>
       </nav>
     </div>
-    <div class="title-foot">音を鳴らすには画面をタップ ・ 自動保存 ・ ver. 20261210-183154</div>
+    <div class="title-foot">音を鳴らすには画面をタップ ・ 自動保存 ・ ver. 20261210-184504</div>
   </section>
 
   <!-- ステージ選択 -->
@@ -41,7 +41,7 @@
     <header class="screen-head">
       <button class="back-btn" data-back>‹ 戻る</button>
       <h2><span class="en">SELECT STAGE</span><span class="ja">ステージ選択</span></h2>
-      <span class="head-spacer"></span>
+      <div id="season-seg" class="seg season-seg"></div>
     </header>
     <div id="stage-cards" class="stage-cards"></div>
   </section>
@@ -130,6 +130,7 @@
             <li><b>宝物</b>は全22種。一度拾うと二度と出てこない。</li>
             <li><b>自然図鑑</b>は各ステージ8種。木の根元・岩陰・水辺・小道の先などを探そう。</li>
             <li>珍しいものほど道から外れた場所にあり、光も控えめ。</li>
+            <li>ステージ選択画面の右上で<b>季節（春・夏・冬）</b>を選べる。夏と冬にしか出会えない草花や生き物もいる。</li>
           </ul>
         </article>
         <article class="howto-card">
@@ -235,6 +236,6 @@
   <div id="fps" class="fps hidden"></div>
   <noscript><p style="color:#fff;padding:2em">JavaScript を有効にしてください。</p></noscript>
 </div>
-<script type="module" src="js/main.js?v=20261210-183154"></script>
+<script type="module" src="js/main.js?v=20261210-184504"></script>
 </body>
 </html>

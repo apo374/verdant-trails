@@ -1,9 +1,9 @@
 // ============================================================
 //  プレイヤー（騎乗者と馬）の操作：歩様・旋回・衝突・視点・足音
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { GAITS, MOVE, WORLD } from '../config.js?v=20261210-183154';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { GAITS, MOVE, WORLD } from '../config.js?v=20261210-184504';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-184504';
 
 // 歩様ごとの蹄音のタイミング（1完歩を0..1としたときの位相、左右）
 // 常歩の3連打：[秒, 高さ, 強さ, 低音]

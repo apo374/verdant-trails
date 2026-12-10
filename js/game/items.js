@@ -1,14 +1,14 @@
 // ============================================================
 //  アイテム管理：配置ルールの解決・3D表示・近接判定・取得
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { ITEMS, WORLD } from '../config.js?v=20261210-183154';
-import { ITEM_MAP } from '../data/items.js?v=20261210-183154';
-import { mulberry32, clamp } from '../world/noise.js?v=20261210-183154';
-import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261210-183154';
-import { sparkleTexture } from '../world/textures.js?v=20261210-183154';
-import { collection } from './collection.js?v=20261210-183154';
-import { saveManager } from '../core/save.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { ITEMS, WORLD } from '../config.js?v=20261210-184504';
+import { ITEM_MAP } from '../data/items.js?v=20261210-184504';
+import { mulberry32, clamp } from '../world/noise.js?v=20261210-184504';
+import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261210-184504';
+import { sparkleTexture } from '../world/textures.js?v=20261210-184504';
+import { collection } from './collection.js?v=20261210-184504';
+import { saveManager } from '../core/save.js?v=20261210-184504';
 
 const SPARKLE_DIST = { COMMON: 60, UNCOMMON: 52, RARE: 42, LEGENDARY: 36 };
 
@@ -95,11 +95,17 @@ export class ItemManager {
       }
     };
 
-    stage.spawns.forEach((sp, si) => {
+    // 季節：通年の配置（冬に出ないものは除く）＋季節限定の配置
+    // 金色のりんごなどの取得記録は配置キーで管理するため、通年の配置は元の番号のままキーを作る
+    const season = stage.season?.id || 'spring';
+    const entries = stage.spawns.map((sp, si) => ({ sp, prefix: `${stage.id}:${sp.item}:${si}` }));
+    (stage.seasonSpawns?.[season] || []).forEach((sp, si) => entries.push({ sp, prefix: `${stage.id}:${season}:${sp.item}:${si}` }));
+    entries.forEach(({ sp, prefix }) => {
       const def = ITEM_MAP[sp.item];
       if (!def) return;
+      if ((def.noSeason || []).includes(season)) return;
       if (sp.rule === 'fixed') {
-        const key = `${stage.id}:${sp.item}:${si}`;
+        const key = prefix;
         if (def.category === 'treasure' && collection.has(def.id)) return;
         if (def.category === 'special' && golden.includes(key)) return;
         let x, z;
@@ -118,7 +124,7 @@ export class ItemManager {
           if (!c) continue;
           const relax = tries > 180; // 見つからない場合はレア度の距離条件を緩める
           const opt = { water: !!sp.water, allowShallow: sp.rule === 'shallows' || sp.rule === 'shoreline' || sp.rule === 'waterEdge', ignoreRarity: relax || sp.rule === 'near' };
-          if (valid(c[0], c[1], def, opt)) { placed.push(this._add(def, c[0], c[1], `${stage.id}:${sp.item}:${si}:${n}`, rnd)); ok = true; }
+          if (valid(c[0], c[1], def, opt)) { placed.push(this._add(def, c[0], c[1], `${prefix}:${n}`, rnd)); ok = true; }
         }
       }
     });

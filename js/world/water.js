@@ -1,7 +1,7 @@
 // ============================================================
 //  水面：池・川・滝・海（手続き的シェーダー）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
 
 const NOISE = `
 float hash(vec2 p){ p = fract(p*vec2(127.1, 311.7)); p += dot(p, p+34.5); return fract(p.x*p.y); }
@@ -115,6 +115,7 @@ void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); 
 export class WaterSystem {
   constructor(scene, recipe, terrain, env, stage) {
     this.scene = scene;
+    this.season = stage.season || {};
     this.objects = [];
     this.mats = [];
     for (const w of recipe.water) {
@@ -143,6 +144,13 @@ export class WaterSystem {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
     g.setIndex(idx);
+    if (this.season.frozenPond) {
+      // 凍った池：白っぽい氷の面
+      const ice = new THREE.MeshStandardMaterial({ color: '#cfdfe8', roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.95, envMapIntensity: 1.2 });
+      const mesh = new THREE.Mesh(g, ice); mesh.position.y = 0.02;
+      this._add(mesh);
+      return;
+    }
     const m = waterMaterial(env, { deep: '#1f3a2e', shallow: '#4a6a4a', opacity: 0.92 });
     this._add(new THREE.Mesh(g, m), m);
   }
@@ -174,7 +182,8 @@ export class WaterSystem {
     const { rx, hw, level, fallZ } = w;
     const upper = this._ribbon(rx, hw, (z) => level(Math.min(z, fallZ - 0.01)), w.z0, fallZ, terrain, env);
     const lower = this._ribbon(rx, hw, (z) => level(Math.max(z, fallZ)), fallZ, w.z1, terrain, env);
-    const m = waterMaterial(env, { deep: '#1d4a52', shallow: '#5d8c80', flow: [0, 0.9], foam: 0.12, opacity: 0.88 });
+    const wint = this.season.snow;
+    const m = waterMaterial(env, { deep: wint ? '#1a3640' : '#1d4a52', shallow: wint ? '#5a7a7e' : '#5d8c80', flow: [0, 0.9], foam: 0.12, opacity: 0.88 });
     this._add(new THREE.Mesh(upper, m), m);
     this._add(new THREE.Mesh(lower, m));
     // 滝
@@ -243,7 +252,8 @@ export class WaterSystem {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('aDepth', new THREE.Float32BufferAttribute(dep, 1));
     g.setIndex(idx);
-    const m = waterMaterial(env, { deep: '#0f4f7a', shallow: '#3fb3b0', sea: true, wave: 0.22, opacity: 0.94 });
+    const wint = this.season.snow;
+    const m = waterMaterial(env, { deep: wint ? '#1d4561' : '#0f4f7a', shallow: wint ? '#4f8a92' : '#3fb3b0', sea: true, wave: wint ? 0.3 : 0.22, opacity: 0.94 });
     this._add(new THREE.Mesh(g, m), m);
     // 遠景の海（粗いグリッド）
     const far = new THREE.PlaneGeometry(3000, 3000, 30, 30);

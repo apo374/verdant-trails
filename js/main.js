@@ -1,21 +1,22 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261210-183154';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-183154';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-183154';
-import { saveManager } from './core/save.js?v=20261210-183154';
-import { audio } from './core/audio.js?v=20261210-183154';
-import { StageWorld } from './world/stageWorld.js?v=20261210-183154';
-import { HorseRig } from './game/horse.js?v=20261210-183154';
-import { Player } from './game/player.js?v=20261210-183154';
-import { StaminaSystem } from './game/stamina.js?v=20261210-183154';
-import { ItemManager } from './game/items.js?v=20261210-183154';
-import { collection } from './game/collection.js?v=20261210-183154';
-import { growth } from './game/growth.js?v=20261210-183154';
-import { Input } from './ui/input.js?v=20261210-183154';
-import { UI } from './ui/ui.js?v=20261210-183154';
-import { IconRenderer } from './ui/icons.js?v=20261210-183154';
+import * as THREE from '../vendor/three.module.js?v=20261210-184504';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-184504';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-184504';
+import { SEASONS, seasonalStage } from './data/seasons.js?v=20261210-184504';
+import { saveManager } from './core/save.js?v=20261210-184504';
+import { audio } from './core/audio.js?v=20261210-184504';
+import { StageWorld } from './world/stageWorld.js?v=20261210-184504';
+import { HorseRig } from './game/horse.js?v=20261210-184504';
+import { Player } from './game/player.js?v=20261210-184504';
+import { StaminaSystem } from './game/stamina.js?v=20261210-184504';
+import { ItemManager } from './game/items.js?v=20261210-184504';
+import { collection } from './game/collection.js?v=20261210-184504';
+import { growth } from './game/growth.js?v=20261210-184504';
+import { Input } from './ui/input.js?v=20261210-184504';
+import { UI } from './ui/ui.js?v=20261210-184504';
+import { IconRenderer } from './ui/icons.js?v=20261210-184504';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -71,7 +72,7 @@ class Game {
     this.ui.show('screen-loading');
     this.ui.loading(null, 0, '世界を準備しています');
     const direct = params.get('stage') && STAGE_MAP[params.get('stage')];
-    if (direct) { await this.startStage(STAGE_MAP[params.get('stage')]); return; }
+    if (direct) { await this.startStage(STAGE_MAP[params.get('stage')], params.get('season') || 'spring'); return; }
     await this._loadWorld(STAGE_MAP[TITLE_SCENE.stage], TITLE_SCENE.sky, (p, m) => this.ui.loading(null, p, m));
     this._enterAttract();
     this.goTitle();
@@ -85,6 +86,7 @@ class Game {
     await w.build(progress);
     this.world = w;
     this.worldStage = stage;
+    this.rig.setBreathVisible(!!(stage.season && stage.season.breath));
     // シェーダーを先にコンパイルしておく（最初のカクつきを防ぐ）
     try { this.renderer.compile(this.scene, this.camera); } catch (e) {}
   }
@@ -105,7 +107,12 @@ class Game {
 
   openScreen(name, from) {
     this.returnTo = from;
-    if (name === 'stages') { this.ui.renderStages((st) => { audio.tap(); this._autoFullscreen(); this.startStage(st); }); this.ui.show('screen-stages'); }
+    if (name === 'stages') {
+      const render = () => this.ui.renderStages((st) => { audio.tap(); this._autoFullscreen(); this.startStage(st, saveManager.data.lastSeason); }, saveManager.data.lastSeason,
+        (se) => { audio.tap(); saveManager.data.lastSeason = se; saveManager.saveSoon(300); render(); });
+      render();
+      this.ui.show('screen-stages');
+    }
     if (name === 'collection') { this.ui.renderCollection(this.stage?.id); this.ui.show('screen-collection'); }
     if (name === 'horse') { this.ui.renderHorse((n) => { saveManager.data.horse.name = n; saveManager.save(); }); this.ui.show('screen-horse'); }
     if (name === 'settings') { this.ui.renderSettings(this._settingsHandlers()); this.ui.show('screen-settings'); }
@@ -120,7 +127,9 @@ class Game {
     else this.goTitle();
   }
 
-  async startStage(stage) {
+  async startStage(baseStage, season = 'spring') {
+    // ステージ定義に季節（空・色・植生・アイテム）を重ねる
+    const stage = seasonalStage(baseStage, SEASONS[season] ? season : 'spring');
     this.state = 'loading';
     this.input.setEnabled(false);
     $('#hud').classList.add('hidden');
@@ -146,7 +155,7 @@ class Game {
     const pitch0 = this.camera.rotation.x;
     this.camera.rotation.x = 0.02;
     this.renderer.render(this.scene, this.camera);
-    this._captureThumb(stage.id);
+    this._captureThumb(`${stage.id}_${stage.season.id}`);
     this.rig.horseOffset.visible = true;
     this.camera.rotation.x = pitch0;
     saveManager.data.stats.plays++;
@@ -216,8 +225,9 @@ class Game {
   _startAmbience() {
     if (!audio.ready || !this.world) return;
     const type = this.worldStage.ambience;
-    if (audio.amb && audio.amb.type === type) return;
-    audio.startAmbience(type, { river: this.world.recipe.river, shore: this.world.recipe.shore });
+    const season = this.worldStage.season?.id || 'spring';
+    if (audio.amb && audio.amb.type === type && audio.amb.season === season) return;
+    audio.startAmbience(type, { river: this.world.recipe.river, shore: this.world.recipe.shore }, season);
   }
 
   _settingsHandlers() {

@@ -24,6 +24,7 @@ npx serve game -l 8080           # Node.js の場合
 |---|---|
 | `?debug` | 画面下に FPS・描画コール数・三角形数を表示 |
 | `?stage=forest` | タイトルを飛ばして指定ステージから開始（forest / stream / coast / grassland） |
+| `?season=winter` | `?stage=` と組み合わせて季節を指定（spring / summer / winter） |
 | `?quality=low` | グラフィック品質を一時的に指定（low / mid / high） |
 
 ## スマートフォンでの動作確認
@@ -86,6 +87,7 @@ game/
 - **速度・スタミナ消費・回復・成長条件・能力値の上限**：`js/config.js` の `GAITS` / `MOVE` / `STAMINA` / `GROWTH`
 - **アイテムの追加・変更**：`js/data/items.js` に1行追加する（`model.type` は `js/world/itemModels.js` の関数名）。回復量は `effect.stamina`。
 - **アイテムの配置**：`js/data/stages.js` の `spawns`。`rule` で配置ルール（木の根元・岩陰・道ばた・水辺など）、`count` で出現数、`fixed` + `at`（ランドマーク名）または `pos:[x,z]` で固定配置。
+- **季節**：`js/data/seasons.js`（空・地面の色・草木・雪・音の設定）。季節限定アイテムは `items.js` の `season`、出現は `stages.js` の `seasonSpawns`。冬に出ないアイテムは `noSeason: ['winter']`。
 - **ステージの追加**：`js/data/stages.js` に定義を足し、地形が必要なら `js/world/heightfields.js` にレシピ関数を追加して `RECIPES` に登録する。
 - **画質**：`js/config.js` の `QUALITY`（解像度倍率・描画距離・草の数・木の密度）。
 

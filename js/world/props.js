@@ -1,12 +1,12 @@
 // ============================================================
 //  ランドマーク・小物（灯台、納屋、柵、ベンチ、古木など）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { mulberry32 } from './noise.js?v=20261210-183154';
-import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261210-183154';
-import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { mulberry32 } from './noise.js?v=20261210-184504';
+import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261210-184504';
+import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261210-184504';
 
-function bigTreeGroup(seed, tint, uniforms, hollow = false) {
+function bigTreeGroup(seed, tint, uniforms, hollow = false, bare = false) {
   const rnd = mulberry32(seed);
   const g = new THREE.Group();
   const H = 9;
@@ -36,7 +36,7 @@ function bigTreeGroup(seed, tint, uniforms, hollow = false) {
   const fol = foliageCards(centers, rnd, { cx: 0, cy: H + 1.5, cz: 0, bottom: H - 2, top: H + 6 });
   const fm = new THREE.MeshLambertMaterial({ map: leafClusterTexture('broad'), color: tint, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true });
   addWind(fm, uniforms, { strength: 0.08, heightScale: 0.08, freq: 0.9, instanced: false });
-  g.add(new THREE.Mesh(fol, fm));
+  if (!bare) g.add(new THREE.Mesh(fol, fm));
   return g;
 }
 
@@ -133,8 +133,8 @@ export class Props {
       let x = p.x, z = p.z;
       if (p.at) { const L = recipe.landmarks[p.at]; x = L[0] + (p.offset?.[0] || 0); z = L[1] + (p.offset?.[1] || 0); }
       switch (p.type) {
-        case 'bigTree': place(bigTreeGroup(77, '#6f8e3c', windUniforms, true), x, z, 0.3, 0.2); colliders.addCircle(x, z, 2.2); break;
-        case 'loneTree': place(bigTreeGroup(91, '#86a248', windUniforms), x, z, 1.1, 0.2); colliders.addCircle(x, z, 2.0); break;
+        case 'bigTree': place(bigTreeGroup(77, '#6f8e3c', windUniforms, true, !!stage.season?.bareBroadleaf), x, z, 0.3, 0.2); colliders.addCircle(x, z, 2.2); break;
+        case 'loneTree': place(bigTreeGroup(91, '#86a248', windUniforms, false, !!stage.season?.bareBroadleaf), x, z, 1.1, 0.2); colliders.addCircle(x, z, 2.0); break;
         case 'bench': place(benchGroup(), x, z, p.rot || 0); colliders.addCircle(x, z, 0.8); break;
         case 'lighthouse': place(lighthouseGroup(), x, z, 0, 0.3); colliders.addCircle(x, z, 2.6); break;
         case 'barn': {
@@ -159,7 +159,7 @@ export class Props {
           const log = new THREE.Mesh(bentTube([[-2.5, 0.2, 0], [0, 0.35, 0.3], [2.6, 0.25, -0.2]], 0.32, 0.2, 8, { segs: 6 }), new THREE.MeshLambertMaterial({ map: barkTexture('#9c9284') }));
           const gg = new THREE.Group(); gg.add(log); place(gg, x, z, 0.6); colliders.addSegment(x - 2.2, z + 1.2, x + 2.2, z - 1.2, 0.4); break;
         }
-        case 'field': this._field(x, z, terrain); break;
+        case 'field': if (!stage.season?.snow) this._field(x, z, terrain); break;
         default: break;
       }
     }

@@ -1,5 +1,5 @@
 // ジオメトリ生成の補助関数
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
 
 // 複数の BufferGeometry を1つに結合（position/normal/uv/color）
 export function mergeGeometries(list) {
@@ -121,10 +121,15 @@ export function droopStrip(len, width, droop, segs = 6, twist = 0) {
 }
 
 // 風で揺れる頂点シェーダーを差し込む（高さに応じて揺れる）
-export function addWind(material, uniforms, { strength = 0.25, heightScale = 0.1, freq = 1.2, instanced = true } = {}) {
+// snow: 上を向いた面を白くする量（冬の積雪）
+export function addWind(material, uniforms, { strength = 0.25, heightScale = 0.1, freq = 1.2, instanced = true, snow = 0 } = {}) {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uniforms.uTime;
     sh.uniforms.uWind = uniforms.uWind;
+    if (snow > 0) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = normal.y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.98), ${snow.toFixed(2)} * smoothstep(0.2, 0.7, vUp));`);
+    }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -137,5 +142,5 @@ export function addWind(material, uniforms, { strength = 0.25, heightScale = 0.1
           transformed.z += sway * hh * hh * ${(strength * 0.6).toFixed(3)} * uWind * 0.7;
         }`);
   };
-  material.customProgramCacheKey = () => 'wind' + strength + heightScale + freq + instanced;
+  material.customProgramCacheKey = () => 'wind' + strength + heightScale + freq + instanced + snow;
 }

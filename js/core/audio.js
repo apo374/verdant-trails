@@ -119,18 +119,27 @@ export class AudioManager {
   }
 
   // ---------------- 環境音 ----------------
-  startAmbience(type, world) {
+  startAmbience(type, world, season = 'spring') {
     if (!this.ready) return;
     this.stopAmbience();
     const c = this.ctx, t = c.currentTime;
     const out = this._gain(0); out.connect(this.busAmb);
     out.gain.setTargetAtTime(1, t, 1.2);
     const send = this._gain(0.5); out.connect(send); send.connect(this.reverb);
-    const A = { type, out, layers: {}, world, nextBird: 1, nextGull: 4, nextWave: 0.5, waveIdx: 0, gust: 0.5, gustT: 0, t: 0, babble: [] };
+    const A = { type, season, out, layers: {}, world, nextBird: 1, nextGull: 4, nextWave: 0.5, waveIdx: 0, gust: 0.5, gustT: 0, t: 0, babble: [], nextMinmin: 3, nextWhistle: 5 };
     const L = A.layers;
     // 共通：風
     L.wind = this._layer(this.brown, [this._filter('lowpass', 420, 0.5)], 0.0, out);
-    if (type === 'forest') {
+    // 夏：セミ（アブラゼミの「ジー」を常に、ミンミンゼミを時々）
+    if (season === 'summer' && type !== 'coast') {
+      const bp = this._filter('bandpass', 4800, 3);
+      L.cicada = this._layer(this.white, [bp], 0.0, out);
+      const lfo = c.createOscillator(), lg = this._gain(0.5);
+      lfo.frequency.value = 70; lfo.connect(lg); lg.connect(L.cicada.gain.gain); lfo.start();
+      L.cicada.lfo = lfo;
+      L.cicada.gain.gain.setTargetAtTime(type === 'forest' ? 0.05 : 0.035, t, 2);
+    }
+    if (type === 'forest' && season !== 'winter') {
       L.leaves = this._layer(this.pink, [this._filter('highpass', 1600), this._filter('lowpass', 6000)], 0.0, out);
     }
     if (type === 'stream') {
@@ -149,7 +158,7 @@ export class AudioManager {
       L.surf = this._layer(this.pink, [this._filter('bandpass', 1800, 0.6)], 0, out);
       L.hiss = this._layer(this.white, [this._filter('highpass', 3500)], 0, out);
     }
-    if (type === 'grassland') {
+    if (type === 'grassland' && season !== 'winter') {
       L.grass = this._layer(this.pink, [this._filter('highpass', 2400), this._filter('lowpass', 8000)], 0, out);
     }
     this.amb = A;
@@ -161,7 +170,7 @@ export class AudioManager {
     A.out.gain.cancelScheduledValues(t);
     A.out.gain.setTargetAtTime(0, t, 0.3);
     const layers = [...Object.values(A.layers), ...A.babble.map((b) => b.l)];
-    setTimeout(() => { layers.forEach((l) => { try { l.src.stop(); l.src.disconnect(); } catch (e) {} }); try { A.out.disconnect(); } catch (e) {} }, 1600);
+    setTimeout(() => { layers.forEach((l) => { try { l.src.stop(); l.src.disconnect(); l.lfo?.stop(); } catch (e) {} }); try { A.out.disconnect(); } catch (e) {} }, 1600);
     this.amb = null;
   }
 
@@ -206,10 +215,21 @@ export class AudioManager {
       A.nextWave -= dt;
       if (A.nextWave <= 0) { A.nextWave = rand(6.5, 9.5); this._wave(A, near); }
     }
+    // 夏：ミンミンゼミ
+    if (A.layers.cicada) {
+      A.nextMinmin -= dt;
+      if (A.nextMinmin <= 0) { A.nextMinmin = rand(7, 16); this._minmin(A.out); }
+    }
+    // 冬：木々を抜ける風のうなり
+    if (A.season === 'winter') {
+      A.nextWhistle -= dt;
+      if (A.nextWhistle <= 0) { A.nextWhistle = rand(6, 14); this._whistle(A.out); }
+    }
     // 鳥
     A.nextBird -= dt;
     if (A.nextBird <= 0) {
-      const busy = A.type === 'forest' ? 1 : A.type === 'stream' ? 0.6 : A.type === 'grassland' ? 0.45 : 0.25;
+      let busy = A.type === 'forest' ? 1 : A.type === 'stream' ? 0.6 : A.type === 'grassland' ? 0.45 : 0.25;
+      if (A.season === 'winter') busy *= 0.3;
       A.nextBird = rand(1.2, 5.5) / busy;
       if (A.type === 'grassland') Math.random() < 0.55 ? this._skylark(A.out) : this._bird(A.out);
       else if (A.type === 'coast') this._bird(A.out, true);
@@ -281,6 +301,31 @@ export class AudioManager {
     }
   }
 
+  _minmin(out) {
+    const c = this.ctx, t = c.currentTime + 0.05, pan = rand(-0.8, 0.8), dist = rand(0.4, 1);
+    const src = this._src(this.white, false), f = this._filter('bandpass', rand(3400, 4200), 9), g = this._gain(0), p = this._pan(pan);
+    src.connect(f); f.connect(g); g.connect(p); p.connect(out);
+    const am = c.createOscillator(), ag = this._gain(0.35); am.frequency.value = 90; am.connect(ag); ag.connect(g.gain);
+    // 「ミーン」と長く鳴いてから「ミンミンミン」
+    const pulses = [[0, 1.1], [1.25, 0.22], [1.55, 0.22], [1.85, 0.22], [2.15, 0.22], [2.45, 0.5]];
+    g.gain.setValueAtTime(0, t);
+    for (const [st, du] of pulses) {
+      g.gain.linearRampToValueAtTime(0, t + st);
+      g.gain.linearRampToValueAtTime(0.09 * dist, t + st + Math.min(0.08, du * 0.3));
+      g.gain.linearRampToValueAtTime(0.07 * dist, t + st + du * 0.8);
+      g.gain.linearRampToValueAtTime(0, t + st + du);
+    }
+    src.start(t, Math.random()); src.stop(t + 3.2); am.start(t); am.stop(t + 3.2);
+  }
+
+  _whistle(out) {
+    const c = this.ctx, t = c.currentTime + 0.05;
+    const src = this._src(this.pink, false), f = this._filter('bandpass', 700, 14), g = this._gain(0);
+    f.frequency.setValueAtTime(rand(500, 700), t); f.frequency.linearRampToValueAtTime(rand(800, 1100), t + 2); f.frequency.linearRampToValueAtTime(rand(500, 700), t + 4);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 1.5); g.gain.linearRampToValueAtTime(0, t + 4.2);
+    src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + 4.4);
+  }
+
   _skylark(out) {
     const t = this.ctx.currentTime + 0.05, pan = rand(-0.7, 0.7), dist = rand(0.3, 0.8);
     const n = 30 + Math.floor(Math.random() * 30);
@@ -334,6 +379,7 @@ export class AudioManager {
     const G = {
       dirt: { hard: 0.9, muf: 9000 }, rock: { hard: 1.0, muf: 12000 }, gravel: { hard: 0.85, muf: 8000 },
       grass: { hard: 0.45, muf: 2800 }, leaves: { hard: 0.5, muf: 3200 }, sand: { hard: 0.3, muf: 1800 }, water: { hard: 0.15, muf: 1500 },
+      snow: { hard: 0.3, muf: 2200 },
     }[surface] || { hard: 0.7, muf: 6000 };
     const muf = this._filter('lowpass', G.muf, 0.6); muf.connect(out);
     const pj = pitch * rand(0.93, 1.07);
@@ -366,6 +412,10 @@ export class AudioManager {
       case 'grass': hit(this.white, 'highpass', 3500, 0.7, 0.05, 0.05, 0.01, out); break;
       case 'leaves': for (let i = 0; i < 3; i++) hit(this.white, 'bandpass', rand(2500, 5000), 2, 0.07, 0.015, 0.01 + i * 0.012, out); break;
       case 'sand': hit(this.pink, 'lowpass', 500, 0.6, 0.25, 0.06, 0, out); break;
+      case 'snow': // 雪を踏みしめる「ギュッ」
+        hit(this.pink, 'lowpass', 800, 0.7, 0.35, 0.05, 0, out);
+        for (let i = 0; i < 7; i++) hit(this.white, 'bandpass', rand(1400, 3400), 3, 0.16, 0.012, 0.008 + i * 0.011 + Math.random() * 0.008, out);
+        break;
       case 'gravel': for (let i = 0; i < 5; i++) hit(this.white, 'bandpass', rand(1800, 4000), 2.5, 0.08, 0.012, i * 0.01 + Math.random() * 0.02, out); break;
       case 'water': {
         const src = this._src(this.white, false), f = this._filter('bandpass', 700, 1.2), gg = this._gain(0);

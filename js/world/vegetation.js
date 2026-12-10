@@ -1,23 +1,30 @@
 // ============================================================
 //  植生：樹木・低木・シダ・岩（インスタンシング＋チャンク分割）と草
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261210-183154';
-import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261210-183154';
-import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261210-184504';
+import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261210-184504';
+import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261210-184504';
 
 // ---------------- 樹木のジオメトリ ----------------
-function broadleafGeo(seed, big = false, lo = false) {
+function broadleafGeo(seed, big = false, lo = false, bare = false) {
   const rnd = mulberry32(seed);
   const H = big ? 9 : 6.2;
   const lean = (rnd() - 0.5) * 0.6;
   const trunkPts = [[0, -0.4, 0], [lean * 0.2, H * 0.35, 0.1], [lean * 0.6, H * 0.7, -0.1], [lean, H, 0]];
   const parts = [lo ? bentTube([trunkPts[0], trunkPts[3]], 0.36, 0.16, 4, { segs: 1, vRepeat: 3 }) : bentTube(trunkPts, big ? 0.75 : 0.36, big ? 0.32 : 0.16, 9, { flare: big ? 9 : 6, segs: 8, vRepeat: 3 })];
-  const nb = lo ? 0 : big ? 7 : 4;
+  // 冬は葉がないので枝を増やし、小枝もつける
+  const nb = bare ? (lo ? 5 : 9) : lo ? 0 : big ? 7 : 4;
   for (let i = 0; i < nb; i++) {
     const a = (i / nb) * Math.PI * 2 + rnd();
-    const y0 = H * (0.55 + rnd() * 0.3), L = (big ? 4.5 : 2.4) * (0.7 + rnd() * 0.5);
-    parts.push(bentTube([[lean * 0.6, y0, 0], [Math.cos(a) * L * 0.5, y0 + L * 0.35, Math.sin(a) * L * 0.5], [Math.cos(a) * L, y0 + L * 0.55, Math.sin(a) * L]], big ? 0.22 : 0.11, 0.04, 5, { segs: 4 }));
+    const y0 = H * (0.5 + rnd() * 0.35), L = (big ? 4.5 : bare ? 3.0 : 2.4) * (0.7 + rnd() * 0.5);
+    const end = [Math.cos(a) * L, y0 + L * 0.6, Math.sin(a) * L];
+    parts.push(bentTube([[lean * 0.6, y0, 0], [Math.cos(a) * L * 0.5, y0 + L * 0.35, Math.sin(a) * L * 0.5], end], big ? 0.22 : 0.11, 0.03, lo ? 3 : 5, { segs: lo ? 2 : 4 }));
+    if (bare && !lo) for (let k = 0; k < 3; k++) {
+      const b = a + (rnd() - 0.5) * 1.6, t = 0.45 + k * 0.2, l2 = L * 0.45;
+      const sx = Math.cos(a) * L * t, sz = Math.sin(a) * L * t, sy = y0 + L * 0.35 * t * 1.6;
+      parts.push(bentTube([[sx, sy, sz], [sx + Math.cos(b) * l2 * 0.6, sy + l2 * 0.5, sz + Math.sin(b) * l2 * 0.6], [sx + Math.cos(b) * l2, sy + l2 * 0.9, sz + Math.sin(b) * l2]], 0.035, 0.01, 3, { segs: 2 }));
+    }
   }
   const trunk = mergeGeometries(parts);
   const R = big ? 6.8 : 3.4, cy = H + (big ? 2.2 : 1.2), ry = big ? 4.2 : 2.6;
@@ -254,6 +261,7 @@ export class Vegetation {
         const bh = terrain.heightAt(bx, bz);
         const v2 = k === 0 ? veg : recipe.vegetation(bx, bz, bh, 0);
         if (recipe.paths.edgeDist(bx, bz) < 0.9 || wet(bx, bz, bh, 0.25) || clear(bx, bz, -4)) continue;
+        if (stage.season && stage.season.noUndergrowth) continue;
         if (rnd() < v2.bush * 0.6) lists.bush.push({ x: bx, y: bh, z: bz, rot: rnd() * 6.28, scale: 0.7 + rnd() * 0.7 });
         else if (rnd() < v2.fern * 0.9) lists.fern.push({ x: bx, y: bh, z: bz, rot: rnd() * 6.28, scale: 0.7 + rnd() * 0.6 });
       }
@@ -285,13 +293,16 @@ export class Vegetation {
   build(stage) {
     const P = stage.palette;
     const leafTint = { broadleaf: '#7f9c47', conifer: '#56743c', pine: '#5a7440', palm: '#8a9a52', bush: '#6f8f3e', fern: '#7aa046' };
+    const SE = stage.season || {};
     if (stage.id === 'grassland') leafTint.broadleaf = '#85a04a';
     if (stage.id === 'coast') leafTint.broadleaf = '#7d9a4c';
     const barkMat = new THREE.MeshLambertMaterial({ map: barkTexture('#5c4a36') });
     const palmBark = new THREE.MeshLambertMaterial({ map: barkTexture('#8a7a5e') });
     const mk = (tex, tint, wind) => {
-      const m = new THREE.MeshLambertMaterial({ map: tex, color: tint, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true });
-      addWind(m, this.uniforms, wind);
+      const c = new THREE.Color(tint);
+      if (SE.leafTint) c.multiplyScalar(SE.leafTint);
+      const m = new THREE.MeshLambertMaterial({ map: tex, color: c, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true });
+      addWind(m, this.uniforms, { ...wind, snow: SE.snowOnTrees || 0 });
       return m;
     };
     const mats = {
@@ -315,21 +326,24 @@ export class Vegetation {
       seeds[type].forEach((sd, vi) => {
         const items = all.filter((_, i) => i % seeds[type].length === vi);
         if (!items.length) return;
-        const hi = builders[type](sd, false, false), lo = builders[type](sd, false, true);
+        const bare = type === 'broadleaf' && SE.bareBroadleaf;
+        const hi = builders[type](sd, false, false, bare), lo = builders[type](sd, false, true, bare);
         this.geometries.push(hi.trunk, hi.foliage, lo.trunk, lo.foliage);
         const trunkM = type === 'palm' ? palmBark : barkMat;
-        this._lodGroup(items, [[hi.trunk, trunkM], [hi.foliage, mats[type]]], [[lo.trunk, trunkM], [lo.foliage, mats[type]]], 0.3, 'tree');
+        if (bare) this._lodGroup(items, [[hi.trunk, trunkM]], [[lo.trunk, trunkM]], 0.3, 'tree');
+        else this._lodGroup(items, [[hi.trunk, trunkM], [hi.foliage, mats[type]]], [[lo.trunk, trunkM], [lo.foliage, mats[type]]], 0.3, 'tree');
       });
     }
     const bush = bushGeo(9), fern = fernGeo(4);
     this.geometries.push(bush, fern);
     if (this.lists.bush.length) this._lodGroup(this.lists.bush, [[bush, mats.bush]], null, 0.3, 'small');
     if (this.lists.fern.length) this._lodGroup(this.lists.fern, [[fern, mats.fern]], null, 0.25, 'small');
-    const mossy = stage.id === 'forest' || stage.id === 'stream';
+    const mossy = stage.id === 'forest' || stage.id === 'stream' || !!SE.snow;
+    const mossCol = SE.snow ? '#f1f4f7' : P.grassA;
     for (let v = 0; v < 3; v++) {
       const items = this.lists.rock.filter((r) => r.variant === v);
       if (!items.length) continue;
-      const g = rockGeo(100 + v * 13, mossy, P.grassA, 3), gl = rockGeo(100 + v * 13, mossy, P.grassA, 1);
+      const g = rockGeo(100 + v * 13, mossy, mossCol, 3), gl = rockGeo(100 + v * 13, mossy, mossCol, 1);
       this.geometries.push(g, gl);
       this._lodGroup(items, [[g, rockMat]], [[gl, rockMat]], 0.15, 'rock');
     }
@@ -466,12 +480,12 @@ export class GrassField {
       if (wl > h - 0.15) d = 0;
       d *= 1 - smoothstep(0.6, 1.0, terrain.slopeAt(x, z));
       d *= 1 - recipe.rockiness(x, z) * 0.7;
-      this.dens[ix + iz * N] = clamp(d, 0, 1);
+      this.dens[ix + iz * N] = clamp(d * (stage.season?.grassDensity || 1), 0, 1);
       this.flow[ix + iz * N] = recipe.flowerField(x, z);
     }
     this.N = N;
     const [c0, c1] = stage.grassColor;
-    const geo = grassClumpGeo(stage.id === 'grassland' ? 10 : 7, stage.id === 'grassland' ? 0.5 : 0.4);
+    const geo = grassClumpGeo(stage.id === 'grassland' ? 10 : 7, (stage.id === 'grassland' ? 0.5 : 0.4) * (stage.season?.grassHeight || 1));
     const mat = new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, side: THREE.DoubleSide });
     const base = new THREE.Color(c0), tip = new THREE.Color(c1);
     mat.onBeforeCompile = (sh) => {
@@ -503,7 +517,7 @@ export class GrassField {
     scene.add(this.mesh);
     this.geo = geo; this.mat = mat;
     // 花
-    this.flowerMax = stage.id === 'grassland' ? Math.round(this.count * 0.28) : stage.id === 'forest' ? 0 : Math.round(this.count * 0.04);
+    this.flowerMax = stage.season?.snow ? 0 : stage.id === 'grassland' ? Math.round(this.count * 0.28) : stage.id === 'forest' ? 0 : Math.round(this.count * 0.04);
     if (this.flowerMax > 0) {
       const fg = flowerGeo();
       const fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });

@@ -1,10 +1,10 @@
 // ============================================================
 //  地形：メッシュ生成・高さ取得・地面テクスチャの描画
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { WORLD } from '../config.js?v=20261210-183154';
-import { Simplex, mulberry32, smoothstep, clamp } from './noise.js?v=20261210-183154';
-import { makeCanvas, detailTexture } from './textures.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { WORLD } from '../config.js?v=20261210-184504';
+import { Simplex, mulberry32, smoothstep, clamp } from './noise.js?v=20261210-184504';
+import { makeCanvas, detailTexture } from './textures.js?v=20261210-184504';
 
 export class Terrain {
   constructor(recipe, stage, quality) {
@@ -111,6 +111,7 @@ export class Terrain {
     const bed = C('#6a6250');
     const tmp = new THREE.Color(), t2 = new THREE.Color();
     const forestFloor = recipe.surfaceDefault === 'leaves';
+    const snowC = st.season && st.season.snow ? C(st.season.snow) : null;
     for (let py = 0; py < LOW; py++) for (let px = 0; px < LOW; px++) {
       const x = -this.half + (px + 0.5) / LOW * this.size, z = -this.half + (py + 0.5) / LOW * this.size;
       const h = this.heightAt(x, z), s = this.slopeAt(x, z);
@@ -124,6 +125,12 @@ export class Terrain {
       // 砂
       const sw = recipe.sandWeight(x, z);
       if (sw > 0) { t2.copy(sd).offsetHSL(0, 0, (m2 - 0.5) * 0.06); tmp.lerp(t2, sw); }
+      // 雪（冬）：急斜面と波打ち際の砂には積もりにくい
+      if (snowC) {
+        const cover = 0.96 * (1 - smoothstep(0.75, 1.2, s)) * (1 - sw * 0.85);
+        t2.copy(snowC).offsetHSL(0, 0, (m2 - 0.5) * 0.05 + (m1 - 0.5) * 0.04);
+        tmp.lerp(t2, cover);
+      }
       // 水辺・水中
       const wl = recipe.waterLevelAt(x, z);
       if (wl > -1e5) {
@@ -151,7 +158,7 @@ export class Terrain {
     }
 
     // 落ち葉・小さな斑点
-    const speck = forestFloor ? ['#8a5a2a', '#a8742e', '#5b3d22', '#9a8a40', '#6e4a2a'] : ['#4d6a2a', '#8fa04a', '#a59a60'];
+    const speck = snowC ? ['#ffffff', '#d6dde6', '#c4ccd6', '#e8eef4'] : forestFloor ? ['#8a5a2a', '#a8742e', '#5b3d22', '#9a8a40', '#6e4a2a'] : ['#4d6a2a', '#8fa04a', '#a59a60'];
     const nSpeck = forestFloor ? 26000 : 12000;
     for (let i = 0; i < nSpeck; i++) {
       g.fillStyle = speck[(rnd() * speck.length) | 0]; g.globalAlpha = 0.25 + rnd() * 0.35;
@@ -171,7 +178,7 @@ export class Terrain {
       g.strokeStyle = `#${dirt.getHexString()}`; g.globalAlpha = 0.85; g.lineWidth = p.width * 0.78 * ppm; trace(); g.stroke();
       if (p.kind === 'track') {
         // 轍の間に残る草
-        g.strokeStyle = P.grassA; g.globalAlpha = 0.55; g.lineWidth = p.width * 0.22 * ppm; trace(); g.stroke();
+        g.strokeStyle = snowC ? st.season.snow : P.grassA; g.globalAlpha = 0.55; g.lineWidth = p.width * 0.22 * ppm; trace(); g.stroke();
       }
     }
     g.globalAlpha = 1;
@@ -190,7 +197,7 @@ export class Terrain {
     for (const pr of recipe.props) {
       if (pr.type !== 'field') continue;
       g.save(); g.translate(toPx(pr.x), toPx(pr.z)); g.rotate(0.3);
-      g.fillStyle = '#6b5236'; g.globalAlpha = 0.9; g.fillRect(-11 * ppm, -9 * ppm, 22 * ppm, 18 * ppm);
+      g.fillStyle = snowC ? '#d9dde0' : '#6b5236'; g.globalAlpha = 0.9; g.fillRect(-11 * ppm, -9 * ppm, 22 * ppm, 18 * ppm);
       g.strokeStyle = '#4a3622'; g.lineWidth = 0.5 * ppm;
       for (let r = -8; r <= 8; r += 1.4) { g.beginPath(); g.moveTo(-11 * ppm, r * ppm); g.lineTo(11 * ppm, r * ppm); g.stroke(); }
       g.restore(); g.globalAlpha = 1;
@@ -211,10 +218,14 @@ export class Terrain {
     const wl = r.waterLevelAt(x, z);
     if (wl > -1e5 && wl - h > 0.12) return 'water';
     const pe = r.paths.edgeDist(x, z);
-    if (pe < 0.2) return 'dirt';
+    if (pe < 0.2) return this._snowy('dirt');
     if (r.sandWeight(x, z) > 0.5) return r.water && r.water[0] && r.water[0].type === 'river' ? 'gravel' : 'sand';
     if (r.rockiness(x, z) > 0.6 && this.slopeAt(x, z) > 0.3) return 'rock';
-    return r.surfaceDefault || 'grass';
+    return this._snowy(r.surfaceDefault || 'grass');
+  }
+
+  _snowy(surf) {
+    return this.stage.season && this.stage.season.snow && /^(grass|leaves|dirt|gravel)$/.test(surf) ? 'snow' : surf;
   }
 
   dispose() {

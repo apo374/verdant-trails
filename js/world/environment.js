@@ -1,9 +1,9 @@
 // ============================================================
 //  空・光・霧・遠景の山並み・空気中の粒子
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
-import { Simplex, smoothstep } from './noise.js?v=20261210-183154';
-import { softDotTexture, rayTexture } from './textures.js?v=20261210-183154';
+import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
+import { Simplex, smoothstep } from './noise.js?v=20261210-184504';
+import { softDotTexture, rayTexture } from './textures.js?v=20261210-184504';
 
 const SKY_VS = `
 varying vec3 vDir;
@@ -92,6 +92,8 @@ export class Environment {
     // 空気中の粒子（光の粒・花粉）
     this.motes = this._motes(stage);
     this._add(this.motes);
+    this.snow = null;
+    if (stage.season && stage.season.snowfall) { this.snow = this._snowfall(); this._add(this.snow); this.motes.visible = false; }
     this.rays = null;
     if (stage.id === 'forest') { this.rays = this._godRays(terrain, stage); this._add(this.rays); }
   }
@@ -132,6 +134,8 @@ export class Environment {
         if (t < 0.05) c.copy(fogC);
         const hl = smoothstep(peak * 0.65, peak, h) * 0.12;
         c.offsetHSL(0, 0, hl);
+        // 冬は山頂に雪
+        if (stage.season && stage.season.snow) c.lerp(new THREE.Color('#e9eef3'), Math.min(1, smoothstep(peak * 0.45, peak * 0.85, h) * 0.85 + (t > 0.05 && t < 0.3 ? 0.55 : 0)));
         col.push(c.r, c.g, c.b);
       }
     }
@@ -184,8 +188,36 @@ export class Environment {
     return grp;
   }
 
+  // 降雪：視点のまわりの箱の中で雪片を落とし続ける
+  _snowfall() {
+    const N = 1400, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 50; pos[i * 3 + 1] = Math.random() * 20; pos[i * 3 + 2] = (Math.random() - 0.5) * 50; seed[i] = Math.random(); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ map: softDotTexture(), color: '#ffffff', size: 0.16, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: true });
+    const p = new THREE.Points(g, m);
+    p.frustumCulled = false;
+    p.userData = { base: pos.slice(), seed };
+    return p;
+  }
+
   update(dt, time, camera) {
     this.skyMat.uniforms.time.value = time;
+    if (this.snow) {
+      const cp = camera.getWorldPosition(this._sp || (this._sp = new THREE.Vector3()));
+      const a = this.snow.geometry.attributes.position.array, { base, seed } = this.snow.userData;
+      for (let i = 0; i < seed.length; i++) {
+        const sd = seed[i];
+        let y = base[i * 3 + 1] - time * (0.9 + sd * 0.7);
+        y = ((y % 20) + 20) % 20;
+        let x = base[i * 3] + Math.sin(time * 0.6 + sd * 30) * 0.8 + time * 0.4;
+        let z = base[i * 3 + 2] + Math.cos(time * 0.5 + sd * 20) * 0.8;
+        x = ((x - cp.x) % 50 + 75) % 50 - 25 + cp.x;
+        z = ((z - cp.z) % 50 + 75) % 50 - 25 + cp.z;
+        a[i * 3] = x; a[i * 3 + 1] = cp.y - 6 + y; a[i * 3 + 2] = z;
+      }
+      this.snow.geometry.attributes.position.needsUpdate = true;
+    }
     if (this.rays) {
       const cp = camera.getWorldPosition(this._cp || (this._cp = new THREE.Vector3()));
       for (const r of this.rays.children) r.rotation.y = Math.atan2(cp.x - r.position.x, cp.z - r.position.z);
