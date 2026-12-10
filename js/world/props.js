@@ -1,10 +1,10 @@
 // ============================================================
 //  ランドマーク・小物（灯台、納屋、柵、ベンチ、古木など）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-1825';
-import { mulberry32 } from './noise.js?v=20261210-1825';
-import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261210-1825';
-import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261210-1825';
+import * as THREE from '../../vendor/three.module.js?v=20261210-182601';
+import { mulberry32 } from './noise.js?v=20261210-182601';
+import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261210-182601';
+import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261210-182601';
 
 function bigTreeGroup(seed, tint, uniforms, hollow = false) {
   const rnd = mulberry32(seed);

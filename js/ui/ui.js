@@ -1,14 +1,14 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-1825';
-import { STAGES } from '../data/stages.js?v=20261210-1825';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-1825';
-import { collection } from '../game/collection.js?v=20261210-1825';
-import { growth } from '../game/growth.js?v=20261210-1825';
-import { saveManager } from '../core/save.js?v=20261210-1825';
-import { paperDataURL } from '../world/textures.js?v=20261210-1825';
-import { AudioManager } from '../core/audio.js?v=20261210-1825';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-182601';
+import { STAGES } from '../data/stages.js?v=20261210-182601';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-182601';
+import { collection } from '../game/collection.js?v=20261210-182601';
+import { growth } from '../game/growth.js?v=20261210-182601';
+import { saveManager } from '../core/save.js?v=20261210-182601';
+import { paperDataURL } from '../world/textures.js?v=20261210-182601';
+import { AudioManager } from '../core/audio.js?v=20261210-182601';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

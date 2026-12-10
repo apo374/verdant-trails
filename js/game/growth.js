@@ -1,6 +1,6 @@
 // 馬の成長管理（能力値・親密度・累計記録）
-import { GROWTH, STAMINA, GAITS } from '../config.js?v=20261210-1825';
-import { saveManager } from '../core/save.js?v=20261210-1825';
+import { GROWTH, STAMINA, GAITS } from '../config.js?v=20261210-182601';
+import { saveManager } from '../core/save.js?v=20261210-182601';
 
 export class HorseGrowth {
   get h() { return saveManager.data.horse; }
