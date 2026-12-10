@@ -316,7 +316,7 @@ export class AudioManager {
     cobble: { label: 'C カツカツ', desc: '蹄鉄が石畳に当たる乾いた音',
       ka: [2600, 2.0, 1.0, 0.01], po: [1100, 2.2, 0.6, 0.025], gap: 0.02, low: [300, 0.35, 0.03], click: 0.6 },
     dirt: { label: 'D ドッドッ', desc: '土の道の重くこもった音',
-      ka: [900, 1.6, 0.35, 0.015], po: [380, 1.8, 0.8, 0.05], gap: 0.03, low: [180, 1.0, 0.07], click: 0.08 },
+      ka: [900, 1.6, 0.35, 0.015], po: [340, 1.8, 0.9, 0.055], gap: 0.03, low: [210, 1.8, 0.085], click: 0.08 },
   };
 
   setHoofStyle(id) { this.hoofStyle = AudioManager.HOOF_STYLES[id] ? id : 'pavement'; }
