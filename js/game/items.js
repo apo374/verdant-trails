@@ -1,14 +1,14 @@
 // ============================================================
 //  アイテム管理：配置ルールの解決・3D表示・近接判定・取得
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-182902';
-import { ITEMS, WORLD } from '../config.js?v=20261210-182902';
-import { ITEM_MAP } from '../data/items.js?v=20261210-182902';
-import { mulberry32, clamp } from '../world/noise.js?v=20261210-182902';
-import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261210-182902';
-import { sparkleTexture } from '../world/textures.js?v=20261210-182902';
-import { collection } from './collection.js?v=20261210-182902';
-import { saveManager } from '../core/save.js?v=20261210-182902';
+import * as THREE from '../../vendor/three.module.js?v=20261210-183154';
+import { ITEMS, WORLD } from '../config.js?v=20261210-183154';
+import { ITEM_MAP } from '../data/items.js?v=20261210-183154';
+import { mulberry32, clamp } from '../world/noise.js?v=20261210-183154';
+import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261210-183154';
+import { sparkleTexture } from '../world/textures.js?v=20261210-183154';
+import { collection } from './collection.js?v=20261210-183154';
+import { saveManager } from '../core/save.js?v=20261210-183154';
 
 const SPARKLE_DIST = { COMMON: 60, UNCOMMON: 52, RARE: 42, LEGENDARY: 36 };
 

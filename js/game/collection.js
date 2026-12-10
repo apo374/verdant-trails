@@ -1,7 +1,7 @@
 // 図鑑管理（宝物図鑑・自然図鑑）
-import { ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-182902';
-import { STAGES } from '../data/stages.js?v=20261210-182902';
-import { saveManager } from '../core/save.js?v=20261210-182902';
+import { ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-183154';
+import { STAGES } from '../data/stages.js?v=20261210-183154';
+import { saveManager } from '../core/save.js?v=20261210-183154';
 
 class CollectionManager {
   get col() { return saveManager.data.collection; }

@@ -1,21 +1,21 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261210-182902';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-182902';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-182902';
-import { saveManager } from './core/save.js?v=20261210-182902';
-import { audio } from './core/audio.js?v=20261210-182902';
-import { StageWorld } from './world/stageWorld.js?v=20261210-182902';
-import { HorseRig } from './game/horse.js?v=20261210-182902';
-import { Player } from './game/player.js?v=20261210-182902';
-import { StaminaSystem } from './game/stamina.js?v=20261210-182902';
-import { ItemManager } from './game/items.js?v=20261210-182902';
-import { collection } from './game/collection.js?v=20261210-182902';
-import { growth } from './game/growth.js?v=20261210-182902';
-import { Input } from './ui/input.js?v=20261210-182902';
-import { UI } from './ui/ui.js?v=20261210-182902';
-import { IconRenderer } from './ui/icons.js?v=20261210-182902';
+import * as THREE from '../vendor/three.module.js?v=20261210-183154';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-183154';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-183154';
+import { saveManager } from './core/save.js?v=20261210-183154';
+import { audio } from './core/audio.js?v=20261210-183154';
+import { StageWorld } from './world/stageWorld.js?v=20261210-183154';
+import { HorseRig } from './game/horse.js?v=20261210-183154';
+import { Player } from './game/player.js?v=20261210-183154';
+import { StaminaSystem } from './game/stamina.js?v=20261210-183154';
+import { ItemManager } from './game/items.js?v=20261210-183154';
+import { collection } from './game/collection.js?v=20261210-183154';
+import { growth } from './game/growth.js?v=20261210-183154';
+import { Input } from './ui/input.js?v=20261210-183154';
+import { UI } from './ui/ui.js?v=20261210-183154';
+import { IconRenderer } from './ui/icons.js?v=20261210-183154';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);

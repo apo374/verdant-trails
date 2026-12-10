@@ -385,12 +385,12 @@ export class AudioManager {
     const prev = this.hoofStyle;
     this.setHoofStyle(style);
     const t = this.ctx.currentTime + 0.05;
-    // 常歩：2拍ずつまとまった「パカ…パカ…」を4回
-    const walk = [0, 0.17, 0.52, 0.68], wp = [1.0, 1.12, 0.96, 1.08], wa = [1.0, 0.78, 0.94, 0.75], wb = [0.45, 0, 0.35, 0];
-    for (let k = 0; k < 4; k++) walk.forEach((d, i) => this.hoof('dirt', 0.62 * wa[i], (i % 2 ? 0.18 : -0.18), wp[i], t + k * 1.05 + d + Math.random() * 0.02, wb[i]));
+    // 常歩：「パカラッ」をゆっくり6回（0.5秒ごと）
+    const wg = [[0, 1.0, 1.0, 0.5], [0.095, 1.12, 0.8, 0], [0.19, 0.95, 0.68, 0]];
+    for (let k = 0; k < 6; k++) wg.forEach(([d, p, a, bm], i) => this.hoof('dirt', 0.62 * a, (i % 2 ? 0.18 : -0.18), p, t + k * 0.55 + d + Math.random() * 0.012, bm));
     // 駈歩「パ・カ・ラッ」を4回
     const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.0, 0.9, 0.82], cb = [1, 0, 0];
-    for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 4.4 + k * 0.57 + d, cb[i]));
+    for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 3.6 + k * 0.57 + d, cb[i]));
     this.hoofStyle = prev;
     this.setHoofStyle(style);
   }
