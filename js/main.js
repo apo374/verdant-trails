@@ -2,7 +2,7 @@
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
 import * as THREE from '../vendor/three.module.js';
-import { GAME, QUALITY, GROWTH, GAITS } from './config.js';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js';
 import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js';
 import { saveManager } from './core/save.js';
 import { audio } from './core/audio.js';
@@ -131,6 +131,7 @@ class Game {
     await this._loadWorld(stage, null, (p, m) => this.ui.loading(stage, p, m));
     this.stage = stage;
     this.items = new ItemManager(this.scene, this.world, stage);
+    this.world.grass.setExclusions(this.items.items);
     const s = this.world.recipe.start;
     this.player.place(s.x, s.z, this._pathYaw(s.x, s.z, s.yaw), this.world.terrain);
     this.stamina.setMax(growth.maxStamina, true);
@@ -186,6 +187,8 @@ class Game {
 
   exitStage(to) {
     this.input.setEnabled(false);
+    this.ui.setHint(null);
+    this.earHint = 0;
     this.items?.dispose(); this.items = null;
     this.stage = null;
     saveManager.flush();
@@ -196,6 +199,7 @@ class Game {
   }
 
   openPause() {
+    this.ui.setHint(null);
     this.state = 'pause';
     this.input.setEnabled(false);
     this.ui.setDash(false);
@@ -318,7 +322,7 @@ class Game {
 
   _updateRig(dt, inp) {
     const p = this.player;
-    this.rig.update({ dt, speed: Math.abs(p.speed), phase: p.phase, w: p.w, turn: p.turnInput, lookYaw: p.lookYaw, shake: this.settings.cameraShake, affection01: growth.affection01 });
+    this.rig.update({ dt, speed: Math.abs(p.speed), phase: p.phase, w: p.w, turn: p.turnInput, lookYaw: p.lookYaw, shake: this.settings.cameraShake, affection01: growth.affection01, hint: this.earHint || 0 });
     p.applyToRig(this.rig, this.camera, dt, this.settings.cameraShake);
   }
 
@@ -372,6 +376,17 @@ class Game {
     const near = this.items.nearest(p.pos, p.forward);
     this.ui.showPick(near);
     if (inp.pick && near) this._pickup(near);
+
+    // 気配（近くのアイテムの方向）
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const nh = this.items.nearestWithin(p.pos, ITEMS.hintDistance);
+    if (nh) {
+      const bearing = Math.atan2(-(nh.it.x - p.pos.x), -(nh.it.z - p.pos.z));
+      const target = Math.max(-1, Math.min(1, wrap(bearing - p.yaw)));
+      this.earHint = (this.earHint || 0) + (target - (this.earHint || 0)) * Math.min(1, dt * 2);
+      if (this.settings.exploreHint && !near) this.ui.setHint(wrap(bearing - p.yaw - p.lookYaw), 1 - nh.d / ITEMS.hintDistance);
+      else this.ui.setHint(null);
+    } else { this.earHint = (this.earHint || 0) * (1 - Math.min(1, dt * 2)); this.ui.setHint(null); }
 
     // 展望スポット
     for (const vp of this.world.recipe.viewpoints || []) {

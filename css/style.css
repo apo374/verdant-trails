@@ -214,6 +214,9 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .toast.gold { border-color: rgba(242,200,107,0.6); color: #ffe7b0; }
 .toast.green { border-color: rgba(143,209,158,0.5); color: #d2f2d8; }
 @keyframes toastIn { 0% { opacity: 0; transform: translateY(-8px); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.hint { position: absolute; left: 50%; top: calc(54px + var(--sat)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; color: #ffe7b0; text-shadow: 0 1px 6px rgba(0,0,0,0.6); transition: opacity .3s; }
+.hint svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5)); transition: transform .15s linear; }
+.hint span { font-size: 10px; letter-spacing: .3em; font-family: var(--serif); }
 .viewpoint-hint { position: absolute; left: 50%; bottom: calc(18vh + var(--sab)); transform: translateX(-50%); font-family: var(--serif); letter-spacing: .3em; font-size: 15px; color: var(--ink); text-shadow: 0 2px 12px rgba(0,0,0,0.6); animation: toastIn 5s ease forwards; pointer-events: none; }
 
 /* ---------- 発見演出 ---------- */

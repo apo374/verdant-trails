@@ -193,6 +193,7 @@ export class UI {
       slider('cameraShake', 'カメラの揺れ', 0, 1, 0.01),
       `<div class="set-row"><label>グラフィック品質<b>${({ low: '低', mid: '中', high: '高' })[s.quality]}</b></label><div class="seg" id="seg-q">${['low', 'mid', 'high'].map((q) => `<button data-q="${q}" class="${s.quality === q ? 'on' : ''}">${({ low: '低', mid: '中', high: '高' })[q]}</button>`).join('')}</div><span class="set-note">描画解像度は即時、地形・植物の密度は次のステージ読み込み時に反映</span></div>`,
       `<div class="set-row"><label>視点の自動復帰<b>${s.autoRecenter ? 'ON' : 'OFF'}</b></label><div class="seg" id="seg-rc"><button data-v="1" class="${s.autoRecenter ? 'on' : ''}">ON</button><button data-v="0" class="${!s.autoRecenter ? 'on' : ''}">OFF</button></div><span class="set-note">走行中、しばらく視点を動かさないと前方へ戻る</span></div>`,
+      `<div class="set-row"><label>探索のヒント<b>${s.exploreHint ? 'ON' : 'OFF'}</b></label><div class="seg" id="seg-hint"><button data-v="1" class="${s.exploreHint ? 'on' : ''}">ON</button><button data-v="0" class="${!s.exploreHint ? 'on' : ''}">OFF</button></div><span class="set-note">近くに見つけられるものがあると、画面上部に方向の矢印が出る</span></div>`,
       `<div class="set-row"><label>全画面表示</label>${fsOK ? '<button class="small-btn" id="btn-fs" style="width:fit-content">全画面の切り替え</button>' : '<span class="set-note">このブラウザは全画面表示に対応していません（iOSはホーム画面に追加すると全画面で遊べます）</span>'}</div>`,
       `<div class="set-row"><label>セーブデータ</label><button class="small-btn danger" id="btn-reset" style="width:fit-content">記録を初期化する</button><span class="set-note">図鑑・愛馬の成長がすべて消えます（設定は残ります）</span></div>`,
     ].join('');
@@ -204,6 +205,7 @@ export class UI {
     }));
     $$('#seg-q button', g).forEach((b) => b.addEventListener('click', () => { s.quality = b.dataset.q; handlers.onChange('quality', s.quality); this.renderSettings(handlers); }));
     $$('#seg-rc button', g).forEach((b) => b.addEventListener('click', () => { s.autoRecenter = b.dataset.v === '1'; handlers.onChange('autoRecenter', s.autoRecenter); this.renderSettings(handlers); }));
+    $$('#seg-hint button', g).forEach((b) => b.addEventListener('click', () => { s.exploreHint = b.dataset.v === '1'; handlers.onChange('exploreHint', s.exploreHint); this.renderSettings(handlers); }));
     $('#btn-fs')?.addEventListener('click', handlers.onFullscreen);
     $('#btn-reset').addEventListener('click', handlers.onReset);
   }
@@ -239,6 +241,15 @@ export class UI {
     $('#cnt-treasure').textContent = `${t.done}/${t.total}`;
     $('#cnt-nature').textContent = `${n.done}/${n.total}`;
     if (bump) { const el = $(bump === 'treasure' ? '#cnt-treasure' : '#cnt-nature').parentElement; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+
+  // 気配の矢印：rel は視線から見たアイテムの方向（左が正）、k は近さ（0..1）
+  setHint(rel, k) {
+    const h = $('#hint');
+    if (rel === null) { if (!h.classList.contains('hidden')) h.classList.add('hidden'); return; }
+    h.classList.remove('hidden');
+    h.style.opacity = (0.35 + 0.65 * k).toFixed(2);
+    h.querySelector('svg').style.transform = `rotate(${(-rel * 180 / Math.PI).toFixed(1)}deg)`;
   }
 
   setDash(on) { $('#btn-dash').classList.toggle('on', on); }

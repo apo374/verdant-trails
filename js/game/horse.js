@@ -424,7 +424,7 @@ export class HorseRig {
     for (const e of this.ears) {
       const v = e.side < 0 ? es.l : es.r;
       e.pivot.rotation.x = -0.05 + Math.max(0, v) * 0.85 - affection * 0.08 + Math.sin(t * 9 + e.side) * 0.01 * w.trot;
-      e.pivot.rotation.y = e.side * (0.15 + Math.max(0, v) * 0.9) + s.turn * 0.25;
+      e.pivot.rotation.y = e.side * (0.15 + Math.max(0, v) * 0.9) + s.turn * 0.25 + (s.hint || 0) * 0.55;
     }
 
     // --- たてがみ ---

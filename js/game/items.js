@@ -10,7 +10,7 @@ import { sparkleTexture } from '../world/textures.js';
 import { collection } from './collection.js';
 import { saveManager } from '../core/save.js';
 
-const SPARKLE_DIST = { COMMON: 34, UNCOMMON: 28, RARE: 22, LEGENDARY: 18 };
+const SPARKLE_DIST = { COMMON: 60, UNCOMMON: 52, RARE: 42, LEGENDARY: 36 };
 
 export class ItemManager {
   constructor(scene, world, stage) {
@@ -145,8 +145,8 @@ export class ItemManager {
     const r = ITEMS.rarity[def.rarity];
     const sm = new THREE.SpriteMaterial({ map: sparkleTexture(), color: r.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
     const sp = new THREE.Sprite(sm);
-    sp.position.set(x, y + (def.category === 'treasure' ? 0.55 : 0.45), z);
-    sp.scale.setScalar(0.5);
+    sp.position.set(x, y + 0.95, z);
+    sp.scale.setScalar(0.8);
     this.group.add(sp);
     const it = { def, key, x, y, z, obj, sparkle: sp, phase: rnd() * 10, taken: false, base: obj.scale.x };
     this.items.push(it);
@@ -163,6 +163,17 @@ export class ItemManager {
       if (d < bd) { bd = d; best = it; }
     }
     return best;
+  }
+
+  // 近くの未取得アイテム（気配の矢印・耳の向き用）
+  nearestWithin(pos, r) {
+    let best = null, bd = r;
+    for (const it of this.items) {
+      if (it.taken) continue;
+      const d = Math.hypot(it.x - pos.x, it.z - pos.z);
+      if (d < bd) { bd = d; best = it; }
+    }
+    return best ? { it: best, d: bd } : null;
   }
 
   take(it) {
@@ -190,8 +201,9 @@ export class ItemManager {
       const vis = clamp(1 - (d - maxD * 0.6) / (maxD * 0.4), 0, 1);
       const tw = 0.5 + 0.5 * Math.sin(this.time * 2.4 + it.phase);
       const tw2 = Math.pow(Math.max(0, Math.sin(this.time * 1.1 + it.phase * 2)), 8);
-      it.sparkle.material.opacity = vis * (0.25 + tw * 0.35 + tw2 * 0.6) * (it.def.rarity === 'LEGENDARY' ? 1.1 : 1);
-      it.sparkle.scale.setScalar(0.35 + tw * 0.15 + tw2 * 0.35);
+      it.sparkle.material.opacity = Math.min(1, vis * (0.6 + tw * 0.25 + tw2 * 0.5));
+      // 遠くても見えるよう、距離に応じて少し大きくする
+      it.sparkle.scale.setScalar((1.0 + tw * 0.3 + tw2 * 0.7) * (1 + d / 28));
       it.sparkle.visible = vis > 0.01;
       it.obj.visible = d < 75;
     }

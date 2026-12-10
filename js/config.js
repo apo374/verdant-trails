@@ -66,7 +66,7 @@ export const GROWTH = {
 
 export const ITEMS = {
   pickupRadius: 3.6,
-  sparkleDistance: 32,
+  hintDistance: 35,
   // レア度ごとの演出・配置ルール
   rarity: {
     COMMON:    { label: 'COMMON',    color: '#d9d4c3', minPathDist: 0,  maxPathDist: 22, sparkle: 0.55, order: 0 },
@@ -91,6 +91,7 @@ export const DEFAULT_SETTINGS = {
   cameraShake: 0.7,
   quality: 'mid',
   autoRecenter: true,
+  exploreHint: true,
 };
 
 export const WORLD = {

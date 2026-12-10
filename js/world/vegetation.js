@@ -542,6 +542,13 @@ export class GrassField {
     return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
   }
 
+  // アイテムの周りは草を生やさない（埋もれないように）
+  setExclusions(points) {
+    this.excl = new Set();
+    for (const p of points) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.excl.add(`${Math.round(p.x) + dx},${Math.round(p.z) + dz}`);
+    this.center.set(1e9, 1e9);
+  }
+
   _rebuild(px, pz) {
     const cs = this.cellSize, R = this.radius;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
@@ -554,7 +561,8 @@ export class GrassField {
       const x = (gx + h1) * cs, z = (gz + h2) * cs;
       const dd = Math.hypot(x - px, z - pz);
       if (dd > R) continue;
-      const d = this.densAt(x, z);
+      let d = this.densAt(x, z);
+      if (this.excl && this.excl.has(`${Math.round(x)},${Math.round(z)}`)) d = 0;
       if (h3 > d) {
         // 花
         if (this.flowers && nf < this.flowerMax) {
