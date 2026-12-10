@@ -313,18 +313,18 @@ export class AudioManager {
     const v = intensity * rand(0.85, 1.08);
     // 地面ごとの「パカッ」の高さ・強さ・こもり具合
     const P = {
-      dirt:   { f: 980,  g: 0.30, lp: 5200, thump: 0.18 },
-      rock:   { f: 1250, g: 0.36, lp: 8000, thump: 0.12 },
-      gravel: { f: 1100, g: 0.26, lp: 6500, thump: 0.14 },
-      grass:  { f: 820,  g: 0.17, lp: 2600, thump: 0.20 },
-      leaves: { f: 860,  g: 0.18, lp: 3000, thump: 0.18 },
-      sand:   { f: 700,  g: 0.10, lp: 1800, thump: 0.18 },
-      water:  { f: 700,  g: 0.05, lp: 1500, thump: 0.10 },
-    }[surface] || { f: 900, g: 0.2, lp: 3500, thump: 0.18 };
+      dirt:   { f: 620, g: 0.30, lp: 4200, thump: 0.30 },
+      rock:   { f: 800, g: 0.34, lp: 6000, thump: 0.22 },
+      gravel: { f: 700, g: 0.26, lp: 5000, thump: 0.24 },
+      grass:  { f: 540, g: 0.18, lp: 2200, thump: 0.30 },
+      leaves: { f: 560, g: 0.19, lp: 2500, thump: 0.28 },
+      sand:   { f: 470, g: 0.11, lp: 1500, thump: 0.26 },
+      water:  { f: 480, g: 0.05, lp: 1300, thump: 0.14 },
+    }[surface] || { f: 580, g: 0.2, lp: 3000, thump: 0.28 };
     const tone = this._filter('lowpass', P.lp, 0.7); tone.connect(out);
     const f0 = P.f * pitch * rand(0.95, 1.05);
     // 中空の木のような2つの響き
-    for (const [mul, g, dur] of [[1, 1, 0.075], [2.35, 0.35, 0.045]]) {
+    for (const [mul, g, dur] of [[1, 1, 0.085], [2.0, 0.3, 0.05]]) {
       const o = c.createOscillator(), og = this._gain(0);
       o.type = mul === 1 ? 'triangle' : 'sine';
       o.frequency.setValueAtTime(f0 * mul, t); o.frequency.exponentialRampToValueAtTime(f0 * mul * 0.72, t + dur);
@@ -338,10 +338,10 @@ export class AudioManager {
       s.connect(f); f.connect(gg); gg.connect(out); s.start(st, Math.random() * 3); s.stop(st + dur + 0.02);
       return f;
     };
-    burst(this.white, 'bandpass', 2600 * pitch, 2.5, P.g * 0.55, 0.018);
+    burst(this.white, 'bandpass', 1700 * pitch, 2.2, P.g * 0.5, 0.02);
     // 低い響き（控えめ）
     const o = c.createOscillator(), og = this._gain(0);
-    o.frequency.setValueAtTime(150 * rand(0.9, 1.1), t); o.frequency.exponentialRampToValueAtTime(60, t + 0.07);
+    o.frequency.setValueAtTime(130 * rand(0.9, 1.1), t); o.frequency.exponentialRampToValueAtTime(55, t + 0.08);
     og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(P.thump * v, t + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.1);
     // 地面の質感
