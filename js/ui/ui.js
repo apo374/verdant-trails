@@ -1,13 +1,14 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-1816';
-import { STAGES } from '../data/stages.js?v=20261210-1816';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-1816';
-import { collection } from '../game/collection.js?v=20261210-1816';
-import { growth } from '../game/growth.js?v=20261210-1816';
-import { saveManager } from '../core/save.js?v=20261210-1816';
-import { paperDataURL } from '../world/textures.js?v=20261210-1816';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-1821';
+import { STAGES } from '../data/stages.js?v=20261210-1821';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-1821';
+import { collection } from '../game/collection.js?v=20261210-1821';
+import { growth } from '../game/growth.js?v=20261210-1821';
+import { saveManager } from '../core/save.js?v=20261210-1821';
+import { paperDataURL } from '../world/textures.js?v=20261210-1821';
+import { AudioManager } from '../core/audio.js?v=20261210-1821';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -189,6 +190,7 @@ export class UI {
       slider('ambienceVolume', '環境音', 0, 1, 0.01),
       slider('hoofVolume', '馬の足音', 0, 1, 0.01),
       slider('sfxVolume', '効果音', 0, 1, 0.01),
+      `<div class="set-row set-wide"><label>足音の種類<b>${AudioManager.HOOF_STYLES[s.hoofStyle]?.label || ''}</b></label><div class="hoof-list" id="hoof-list">${Object.entries(AudioManager.HOOF_STYLES).map(([id, h]) => `<button data-h="${id}" class="hoof-opt ${s.hoofStyle === id ? 'on' : ''}"><b>${h.label}</b><small>${h.desc}</small><span>▶ 試聴</span></button>`).join('')}</div><span class="set-note">押すと試し聴きして、その足音に切り替わる（歩き→駆け足の順に鳴る）</span></div>`,
       slider('cameraSensitivity', 'カメラ感度', 0.3, 2.0, 0.05, (v) => v.toFixed(2)),
       slider('cameraShake', 'カメラの揺れ', 0, 1, 0.01),
       `<div class="set-row"><label>グラフィック品質<b>${({ low: '低', mid: '中', high: '高' })[s.quality]}</b></label><div class="seg" id="seg-q">${['low', 'mid', 'high'].map((q) => `<button data-q="${q}" class="${s.quality === q ? 'on' : ''}">${({ low: '低', mid: '中', high: '高' })[q]}</button>`).join('')}</div><span class="set-note">描画解像度は即時、地形・植物の密度は次のステージ読み込み時に反映</span></div>`,
@@ -205,6 +207,11 @@ export class UI {
     }));
     $$('#seg-q button', g).forEach((b) => b.addEventListener('click', () => { s.quality = b.dataset.q; handlers.onChange('quality', s.quality); this.renderSettings(handlers); }));
     $$('#seg-rc button', g).forEach((b) => b.addEventListener('click', () => { s.autoRecenter = b.dataset.v === '1'; handlers.onChange('autoRecenter', s.autoRecenter); this.renderSettings(handlers); }));
+    $$('#hoof-list button', g).forEach((b) => b.addEventListener('click', () => {
+      s.hoofStyle = b.dataset.h; handlers.onChange('hoofStyle', s.hoofStyle); handlers.onPreviewHoof(s.hoofStyle);
+      $$('#hoof-list button', g).forEach((x) => x.classList.toggle('on', x === b));
+      b.closest('.set-row').querySelector('label b').textContent = AudioManager.HOOF_STYLES[s.hoofStyle].label;
+    }));
     $$('#seg-hint button', g).forEach((b) => b.addEventListener('click', () => { s.exploreHint = b.dataset.v === '1'; handlers.onChange('exploreHint', s.exploreHint); this.renderSettings(handlers); }));
     $('#btn-fs')?.addEventListener('click', handlers.onFullscreen);
     $('#btn-reset').addEventListener('click', handlers.onReset);

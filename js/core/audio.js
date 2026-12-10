@@ -49,6 +49,7 @@ export class AudioManager {
   }
 
   setVolumes(s) {
+    if (s.hoofStyle) this.setHoofStyle(s.hoofStyle);
     this.vol = { master: s.masterVolume, ambience: s.ambienceVolume, hoof: s.hoofVolume, sfx: s.sfxVolume };
     this.applyVolumes();
   }
@@ -303,70 +304,88 @@ export class AudioManager {
   }
 
   // ---------------- 馬の音 ----------------
-  // 蹄の音：舗装路の「カポッ」をイメージ
-  //   カ：蹄の先が当たる硬く短い音（高めの響き＋鋭いクリック＋蹄鉄の金属音）
-  //   ポ：約25ms後、蹄全体が着地するこもった響き
-  // 共鳴の強いフィルタに短いノイズを通して、木や蹄を叩いたような自然な響きを作る
+  // ---------------- 蹄の音 ----------------
+  // 音程のはっきりした成分（発振器・鋭い共鳴）は電子音っぽく聞こえるため使わず、
+  // 「短い雑音を、ゆるい共鳴のフィルタに通して素早く減衰させる」ことで叩いた音を作る。
+  // スタイルごとに「カ（当たり）」「ポ（胴鳴り）」「ド（重み）」の配分を変える。
+  static HOOF_STYLES = {
+    pavement: { label: 'A カポカポ', desc: '舗装路の硬い二段の音',
+      ka: [1900, 2.2, 0.9, 0.012], po: [720, 2.4, 1.0, 0.035], gap: 0.026, low: [260, 0.55, 0.04], click: 0.35 },
+    coconut: { label: 'B ポクポク', desc: '木を打ち合わせたような音',
+      ka: [1250, 3.2, 0.75, 0.018], po: [560, 3.4, 1.1, 0.045], gap: 0.03, low: [220, 0.35, 0.04], click: 0.15 },
+    cobble: { label: 'C カツカツ', desc: '蹄鉄が石畳に当たる乾いた音',
+      ka: [2600, 2.0, 1.0, 0.01], po: [1100, 2.2, 0.6, 0.025], gap: 0.02, low: [300, 0.35, 0.03], click: 0.6 },
+    dirt: { label: 'D ドッドッ', desc: '土の道の重くこもった音',
+      ka: [900, 1.6, 0.35, 0.015], po: [380, 1.8, 0.8, 0.05], gap: 0.03, low: [180, 1.0, 0.07], click: 0.08 },
+  };
+
+  setHoofStyle(id) { this.hoofStyle = AudioManager.HOOF_STYLES[id] ? id : 'pavement'; }
+
   // pitch は蹄ごとの高さの違い（リズム感を出す）
-  hoof(surface, intensity = 1, pan = 0, pitch = 1) {
+  hoof(surface, intensity = 1, pan = 0, pitch = 1, when = 0) {
     if (!this.ready || this.ctx.state !== 'running') return;
-    const c = this.ctx, t0 = c.currentTime + 0.005;
+    const c = this.ctx, t0 = (when || c.currentTime) + 0.005;
+    const S = AudioManager.HOOF_STYLES[this.hoofStyle || 'pavement'];
     const out = this._pan(pan); out.connect(this.busHoof);
-    const send = this._gain(0.18); out.connect(send); send.connect(this.reverb);
+    const send = this._gain(0.2); out.connect(send); send.connect(this.reverb);
     const v = intensity * rand(0.85, 1.08);
-    // hard: 硬い地面ほど「カ」と金属音がはっきりする / soft: 柔らかい地面ほどこもる
-    const P = {
-      dirt:   { hard: 0.85, ka: 1150, po: 520, lp: 7000, thump: 0.16 },
-      rock:   { hard: 1.0,  ka: 1250, po: 560, lp: 9000, thump: 0.12 },
-      gravel: { hard: 0.8,  ka: 1100, po: 500, lp: 6000, thump: 0.16 },
-      grass:  { hard: 0.45, ka: 950,  po: 430, lp: 2600, thump: 0.24 },
-      leaves: { hard: 0.5,  ka: 980,  po: 450, lp: 3000, thump: 0.22 },
-      sand:   { hard: 0.25, ka: 850,  po: 380, lp: 1600, thump: 0.22 },
-      water:  { hard: 0.12, ka: 800,  po: 380, lp: 1400, thump: 0.12 },
-    }[surface] || { hard: 0.6, ka: 1050, po: 480, lp: 4000, thump: 0.2 };
-    const tone = this._filter('lowpass', P.lp, 0.7); tone.connect(out);
-    const jitter = rand(0.96, 1.04) * pitch;
-    // 短いノイズを共鳴フィルタに通す
-    const ring = (freq, Q, g, dur, delay, dest = tone) => {
+    // 地面：hard は「カ」の強さ、muf はこもり具合（ローパスの周波数）
+    const G = {
+      dirt: { hard: 0.9, muf: 9000 }, rock: { hard: 1.0, muf: 12000 }, gravel: { hard: 0.85, muf: 8000 },
+      grass: { hard: 0.45, muf: 2800 }, leaves: { hard: 0.5, muf: 3200 }, sand: { hard: 0.3, muf: 1800 }, water: { hard: 0.15, muf: 1500 },
+    }[surface] || { hard: 0.7, muf: 6000 };
+    const muf = this._filter('lowpass', G.muf, 0.6); muf.connect(out);
+    const pj = pitch * rand(0.93, 1.07);
+    // 雑音を短く鳴らして、ゆるい共鳴を通す（指数関数的に減衰）
+    const hit = (buf, type, freq, Q, g, decay, delay, dest = muf) => {
       const st = t0 + delay;
-      const src = this._src(this.white, false), f = this._filter('bandpass', freq, Q), gg = this._gain(0);
-      gg.gain.setValueAtTime(0, st); gg.gain.linearRampToValueAtTime(g * v, st + 0.0015); gg.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-      src.connect(f); f.connect(gg); gg.connect(dest); src.start(st, Math.random() * 3); src.stop(st + dur + 0.02);
-      return f;
+      const src = this._src(buf, false), f = this._filter(type, freq, Q), gg = this._gain(0);
+      gg.gain.setValueAtTime(0, st);
+      gg.gain.linearRampToValueAtTime(g * v, st + 0.0012);
+      gg.gain.setTargetAtTime(0, st + 0.0012, decay / 3);
+      src.connect(f); f.connect(gg); gg.connect(dest);
+      src.start(st, Math.random() * 3); src.stop(st + decay * 2.5 + 0.03);
     };
-    const gap = rand(0.022, 0.03);
-    // カ
-    ring(P.ka * jitter, 9, 7 * P.hard, 0.06, 0);
-    ring(3600 * jitter, 1.5, 1.0 * P.hard, 0.008, 0);                 // 鋭いクリック
-    if (P.hard > 0.7) ring(3150 * jitter, 30, 3.5 * P.hard, 0.05, 0);  // 蹄鉄の金属的な響き
-    // ポ
-    ring(P.po * jitter, 7, 7.5 * (0.45 + 0.55 * P.hard), 0.1, gap);
-    ring(P.po * 2.1 * jitter, 6, 2 * P.hard, 0.05, gap);
-    // 低い響き（控えめ）
-    const o = c.createOscillator(), og = this._gain(0), ts = t0 + gap;
-    o.frequency.setValueAtTime(120 * rand(0.9, 1.1), ts); o.frequency.exponentialRampToValueAtTime(55, ts + 0.08);
-    og.gain.setValueAtTime(0, ts); og.gain.linearRampToValueAtTime(P.thump * v, ts + 0.003); og.gain.exponentialRampToValueAtTime(0.0001, ts + 0.09);
-    o.connect(og); og.connect(out); o.start(ts); o.stop(ts + 0.1);
+    const gap = S.gap * rand(0.8, 1.2);
+    // カ（蹄の先が当たる）
+    hit(this.white, 'bandpass', S.ka[0] * pj, S.ka[1], S.ka[2] * 4.5 * G.hard, S.ka[3] * rand(0.85, 1.15), 0);
+    hit(this.white, 'highpass', 4000, 0.7, S.click * 0.7 * G.hard, 0.004, 0);
+    // ポ（蹄全体が着地する胴鳴り）
+    hit(this.white, 'bandpass', S.po[0] * pj, S.po[1], S.po[2] * 4.5 * (0.5 + 0.5 * G.hard), S.po[3] * rand(0.85, 1.15), gap);
+    hit(this.pink, 'bandpass', S.po[0] * 1.7 * pj, 2, S.po[2] * 1.2 * G.hard, S.po[3] * 0.6, gap + 0.002);
+    // ド（重み）
+    hit(this.brown, 'lowpass', S.low[0], 0.8, S.low[1] * 0.6, S.low[2], gap, out);
     // 地面の質感
-    const burst = (buf, type, freq, Q, g, dur, delay = 0) => {
-      const src = this._src(buf, false), f = this._filter(type, freq, Q), gg = this._gain(0), st = t0 + delay;
-      gg.gain.setValueAtTime(0, st); gg.gain.linearRampToValueAtTime(g * v, st + 0.002); gg.gain.exponentialRampToValueAtTime(0.0001, st + dur);
-      src.connect(f); f.connect(gg); gg.connect(out); src.start(st, Math.random() * 3); src.stop(st + dur + 0.02);
-      return f;
-    };
     switch (surface) {
-      case 'grass': burst(this.white, 'highpass', 3500, 0.7, 0.05, 0.1, 0.01); break;
-      case 'leaves': for (let i = 0; i < 3; i++) burst(this.white, 'bandpass', rand(2500, 5000), 2, 0.06, 0.03, 0.01 + i * 0.012); break;
-      case 'sand': burst(this.pink, 'lowpass', 500, 0.6, 0.22, 0.12); break;
-      case 'gravel': for (let i = 0; i < 5; i++) burst(this.white, 'bandpass', rand(1800, 4000), 3, 0.07, 0.025, i * 0.01 + Math.random() * 0.02); break;
+      case 'grass': hit(this.white, 'highpass', 3500, 0.7, 0.05, 0.05, 0.01, out); break;
+      case 'leaves': for (let i = 0; i < 3; i++) hit(this.white, 'bandpass', rand(2500, 5000), 2, 0.07, 0.015, 0.01 + i * 0.012, out); break;
+      case 'sand': hit(this.pink, 'lowpass', 500, 0.6, 0.25, 0.06, 0, out); break;
+      case 'gravel': for (let i = 0; i < 5; i++) hit(this.white, 'bandpass', rand(1800, 4000), 2.5, 0.08, 0.012, i * 0.01 + Math.random() * 0.02, out); break;
       case 'water': {
-        const f = burst(this.white, 'bandpass', 800, 1.2, 0.35, 0.28);
+        const src = this._src(this.white, false), f = this._filter('bandpass', 700, 1.2), gg = this._gain(0);
+        gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(0.35 * v, t0 + 0.004); gg.gain.setTargetAtTime(0, t0 + 0.01, 0.08);
         f.frequency.setValueAtTime(700, t0); f.frequency.exponentialRampToValueAtTime(2600, t0 + 0.2);
-        burst(this.pink, 'highpass', 3000, 0.7, 0.12, 0.35, 0.03);
+        src.connect(f); f.connect(gg); gg.connect(out); src.start(t0, Math.random()); src.stop(t0 + 0.5);
         break;
       }
       default: break;
     }
+  }
+
+  // 試聴：常歩と駈歩のリズムで数歩鳴らす
+  previewHoof(style) {
+    if (!this.ready) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const prev = this.hoofStyle;
+    this.setHoofStyle(style);
+    const t = this.ctx.currentTime + 0.05;
+    const walk = [0, 0.26, 0.52, 0.78, 1.04, 1.3, 1.56, 1.82], wp = [0.96, 1.1, 1.0, 1.14];
+    walk.forEach((d, i) => this.hoof('dirt', 0.62, (i % 2 ? 0.18 : -0.18), wp[i % 4], t + d));
+    // 駈歩「パ・カ・ラッ」を4回
+    const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.0, 0.9, 0.82];
+    for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 2.4 + k * 0.57 + d));
+    this.hoofStyle = prev;
+    this.setHoofStyle(style);
   }
 
   breath(intensity = 1) {

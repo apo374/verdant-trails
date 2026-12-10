@@ -92,6 +92,7 @@ export const DEFAULT_SETTINGS = {
   quality: 'mid',
   autoRecenter: true,
   exploreHint: true,
+  hoofStyle: 'pavement',
 };
 
 export const WORLD = {

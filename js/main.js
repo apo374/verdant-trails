@@ -1,21 +1,21 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261210-1816';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-1816';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-1816';
-import { saveManager } from './core/save.js?v=20261210-1816';
-import { audio } from './core/audio.js?v=20261210-1816';
-import { StageWorld } from './world/stageWorld.js?v=20261210-1816';
-import { HorseRig } from './game/horse.js?v=20261210-1816';
-import { Player } from './game/player.js?v=20261210-1816';
-import { StaminaSystem } from './game/stamina.js?v=20261210-1816';
-import { ItemManager } from './game/items.js?v=20261210-1816';
-import { collection } from './game/collection.js?v=20261210-1816';
-import { growth } from './game/growth.js?v=20261210-1816';
-import { Input } from './ui/input.js?v=20261210-1816';
-import { UI } from './ui/ui.js?v=20261210-1816';
-import { IconRenderer } from './ui/icons.js?v=20261210-1816';
+import * as THREE from '../vendor/three.module.js?v=20261210-1821';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-1821';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-1821';
+import { saveManager } from './core/save.js?v=20261210-1821';
+import { audio } from './core/audio.js?v=20261210-1821';
+import { StageWorld } from './world/stageWorld.js?v=20261210-1821';
+import { HorseRig } from './game/horse.js?v=20261210-1821';
+import { Player } from './game/player.js?v=20261210-1821';
+import { StaminaSystem } from './game/stamina.js?v=20261210-1821';
+import { ItemManager } from './game/items.js?v=20261210-1821';
+import { collection } from './game/collection.js?v=20261210-1821';
+import { growth } from './game/growth.js?v=20261210-1821';
+import { Input } from './ui/input.js?v=20261210-1821';
+import { UI } from './ui/ui.js?v=20261210-1821';
+import { IconRenderer } from './ui/icons.js?v=20261210-1821';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -223,11 +223,12 @@ class Game {
   _settingsHandlers() {
     return {
       onChange: (k, v) => {
-        if (/Volume$/.test(k)) audio.setVolumes(this.settings);
+        if (/Volume$/.test(k) || k === 'hoofStyle') audio.setVolumes(this.settings);
         if (k === 'quality') this._resize();
         saveManager.saveSoon(300);
       },
       onFullscreen: () => this._toggleFullscreen(),
+      onPreviewHoof: (id) => { audio.unlock(); setTimeout(() => audio.previewHoof(id), 60); },
       onReset: async () => {
         const ok = await this.ui.confirm('図鑑の記録と愛馬の成長をすべて初期化します。元に戻すことはできません。よろしいですか？');
         if (!ok) return;

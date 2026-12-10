@@ -1,8 +1,8 @@
 // ============================================================
 //  手続き的に生成するテクスチャ（外部画像に依存しない）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-1816';
-import { mulberry32, Simplex } from './noise.js?v=20261210-1816';
+import * as THREE from '../../vendor/three.module.js?v=20261210-1821';
+import { mulberry32, Simplex } from './noise.js?v=20261210-1821';
 
 const cache = new Map();
 

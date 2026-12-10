@@ -1,10 +1,10 @@
 // ============================================================
 //  植生：樹木・低木・シダ・岩（インスタンシング＋チャンク分割）と草
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-1816';
-import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261210-1816';
-import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261210-1816';
-import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261210-1816';
+import * as THREE from '../../vendor/three.module.js?v=20261210-1821';
+import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261210-1821';
+import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261210-1821';
+import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261210-1821';
 
 // ---------------- 樹木のジオメトリ ----------------
 function broadleafGeo(seed, big = false, lo = false) {
