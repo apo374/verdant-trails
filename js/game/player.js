@@ -1,9 +1,9 @@
 // ============================================================
 //  プレイヤー（騎乗者と馬）の操作：歩様・旋回・衝突・視点・足音
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-002149';
-import { GAITS, MOVE, WORLD } from '../config.js?v=20261211-002149';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261211-002149';
+import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
+import { GAITS, MOVE, WORLD } from '../config.js?v=20261211-005318';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261211-005318';
 
 // 歩様ごとの蹄音のタイミング（1完歩を0..1としたときの位相、左右）
 // 常歩の3連打：[秒, 高さ, 強さ, 低音]
@@ -144,7 +144,7 @@ export class Player {
     if (s > 0.15 && audio) {
       const ff = FOOTFALLS[gaitForSound];
       const crossed = (p) => (prevPhase <= this.phase ? p > prevPhase && p <= this.phase : p > prevPhase || p <= this.phase);
-      const inten = gaitForSound === 'canter' ? 1.0 : gaitForSound === 'trot' ? 0.82 : 0.62;
+      const inten = gaitForSound === 'canter' ? 1.5 : gaitForSound === 'trot' ? 0.82 : 0.62; // 駈歩は大きめ
       const surf = this.inWater ? 'water' : this.surface;
       const pitches = gaitForSound === 'canter' ? [1.0, 1.14, 0.94] : [1.0, 1.06, 1.08, 1.02];
       const accents = gaitForSound === 'canter' ? [1.0, 0.9, 0.82] : [1, 1, 1, 1];

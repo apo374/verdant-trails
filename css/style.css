@@ -67,7 +67,7 @@ input { font: inherit; }
 .stage-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 8px calc(20px + var(--sar)) calc(16px + var(--sab)) calc(20px + var(--sal)); height: calc(100% - 54px - var(--sat)); }
 .stage-card { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #1b241d; display: flex; flex-direction: column; text-align: left; transition: transform .25s, border-color .25s; min-height: 0; }
 .stage-card:active, .stage-card:hover { transform: translateY(-3px); border-color: var(--gold-soft); }
-.stage-art { flex: 1 1 auto; min-height: 0; position: relative; background-size: cover; background-position: center; }
+.stage-art { flex: 1 1 auto; min-height: 0; position: relative; background-size: cover; background-position: center 35%; }
 .stage-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(12,16,13,0.6) 55%, rgba(12,16,13,0.92) 100%); }
 .stage-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 12px; z-index: 2; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 .stage-no { font-family: var(--serif); font-size: 11px; color: var(--gold); letter-spacing: .3em; }

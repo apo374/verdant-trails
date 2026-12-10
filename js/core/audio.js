@@ -34,7 +34,7 @@ export class AudioManager {
     const c = this.ctx;
     this.master = c.createGain();
     this.comp = c.createDynamicsCompressor();
-    this.comp.threshold.value = -14; this.comp.ratio.value = 3;
+    this.comp.threshold.value = -10; this.comp.ratio.value = 3;
     this.master.connect(this.comp); this.comp.connect(c.destination);
     this.busAmb = c.createGain(); this.busHoof = c.createGain(); this.busSfx = c.createGain();
     this.busAmb.connect(this.master); this.busHoof.connect(this.master); this.busSfx.connect(this.master);
@@ -493,7 +493,7 @@ export class AudioManager {
     const wg = [[0, 1.0, 1.0, 0.5], [0.095, 1.12, 0.8, 0], [0.19, 0.95, 0.68, 0]];
     for (let k = 0; k < 6; k++) wg.forEach(([d, p, a, bm], i) => this.hoof('dirt', 0.62 * a, (i % 2 ? 0.18 : -0.18), p, t + k * 0.55 + d + Math.random() * 0.012, bm));
     // 駈歩「パ・カ・ラッ」を4回
-    const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.0, 0.9, 0.82], cb = [1, 0, 0];
+    const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.5, 1.35, 1.23], cb = [1, 0, 0];
     for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 3.6 + k * 0.57 + d, cb[i]));
     this.hoofStyle = prev;
     this.setHoofStyle(style);

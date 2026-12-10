@@ -1,15 +1,15 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261211-002149';
-import { STAGES } from '../data/stages.js?v=20261211-002149';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261211-002149';
-import { collection } from '../game/collection.js?v=20261211-002149';
-import { growth } from '../game/growth.js?v=20261211-002149';
-import { saveManager } from '../core/save.js?v=20261211-002149';
-import { paperDataURL } from '../world/textures.js?v=20261211-002149';
-import { AudioManager } from '../core/audio.js?v=20261211-002149';
-import { SEASONS, SEASON_ORDER } from '../data/seasons.js?v=20261211-002149';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261211-005318';
+import { STAGES } from '../data/stages.js?v=20261211-005318';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261211-005318';
+import { collection } from '../game/collection.js?v=20261211-005318';
+import { growth } from '../game/growth.js?v=20261211-005318';
+import { saveManager } from '../core/save.js?v=20261211-005318';
+import { paperDataURL } from '../world/textures.js?v=20261211-005318';
+import { AudioManager } from '../core/audio.js?v=20261211-005318';
+import { SEASONS, SEASON_ORDER } from '../data/seasons.js?v=20261211-005318';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -72,10 +72,11 @@ export class UI {
     box.innerHTML = '';
     for (const st of STAGES) {
       const p = collection.stageProgress(st.id);
-      const art = this.thumbs[`${st.id}_${season}`] || (season === 'spring' && this.thumbs[st.id]) || artSVG(st.id, season);
+      // 各ステージ・季節の見どころを高画質で撮影した画像（img/stages/）。読み込めない場合は簡易な絵
+      const art = `img/stages/${st.id}_${season}.jpg`;
       const b = document.createElement('button');
       b.className = 'stage-card';
-      b.innerHTML = `<div class="stage-art" style="background-image:url('${art}')"></div>
+      b.innerHTML = `<div class="stage-art" style="background-image:url('${art}'), url('${artSVG(st.id, season)}')"></div>
         <div class="stage-info">
           <div class="stage-no">STAGE ${st.index}${season !== 'spring' ? `　${SEASONS[season].name}` : ''}</div>
           <div class="stage-name">${esc(st.name)}</div><div class="stage-en">${st.nameEn}</div>

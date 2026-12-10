@@ -1,23 +1,23 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261211-002149';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261211-002149';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261211-002149';
-import { SEASONS, seasonalStage } from './data/seasons.js?v=20261211-002149';
-import { saveManager } from './core/save.js?v=20261211-002149';
-import { audio } from './core/audio.js?v=20261211-002149';
-import { StageWorld } from './world/stageWorld.js?v=20261211-002149';
-import { HorseRig } from './game/horse.js?v=20261211-002149';
-import { Player } from './game/player.js?v=20261211-002149';
-import { StaminaSystem } from './game/stamina.js?v=20261211-002149';
-import { ItemManager } from './game/items.js?v=20261211-002149';
-import { collection } from './game/collection.js?v=20261211-002149';
-import { growth } from './game/growth.js?v=20261211-002149';
-import { Input } from './ui/input.js?v=20261211-002149';
-import { UI } from './ui/ui.js?v=20261211-002149';
-import { IconRenderer } from './ui/icons.js?v=20261211-002149';
-import { StageMap } from './ui/map.js?v=20261211-002149';
+import * as THREE from '../vendor/three.module.js?v=20261211-005318';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261211-005318';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261211-005318';
+import { SEASONS, seasonalStage } from './data/seasons.js?v=20261211-005318';
+import { saveManager } from './core/save.js?v=20261211-005318';
+import { audio } from './core/audio.js?v=20261211-005318';
+import { StageWorld } from './world/stageWorld.js?v=20261211-005318';
+import { HorseRig } from './game/horse.js?v=20261211-005318';
+import { Player } from './game/player.js?v=20261211-005318';
+import { StaminaSystem } from './game/stamina.js?v=20261211-005318';
+import { ItemManager } from './game/items.js?v=20261211-005318';
+import { collection } from './game/collection.js?v=20261211-005318';
+import { growth } from './game/growth.js?v=20261211-005318';
+import { Input } from './ui/input.js?v=20261211-005318';
+import { UI } from './ui/ui.js?v=20261211-005318';
+import { IconRenderer } from './ui/icons.js?v=20261211-005318';
+import { StageMap } from './ui/map.js?v=20261211-005318';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -153,14 +153,7 @@ class Game {
     // 1フレーム描画してステージ選択用のサムネイルを保存
     this._updateRig(0.016, { moveX: 0 });
     this.world.update(0.016, this.time, this.camera, this.player.pos);
-    // 馬を隠し、少し見上げた景色を撮影
-    this.rig.horseOffset.visible = false;
-    const pitch0 = this.camera.rotation.x;
-    this.camera.rotation.x = 0.02;
     this.renderer.render(this.scene, this.camera);
-    this._captureThumb(`${stage.id}_${stage.season.id}`);
-    this.rig.horseOffset.visible = true;
-    this.camera.rotation.x = pitch0;
     saveManager.data.stats.plays++;
     saveManager.save();
     this.ui.setStageLabel(stage);
