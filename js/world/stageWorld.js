@@ -2,13 +2,13 @@
 //  ステージ管理：1ステージ分の3D世界を構築・更新・破棄する
 //  （現在のステージだけを読み込み、退出時にすべて解放）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-224710';
-import { RECIPES } from './heightfields.js?v=20261210-224710';
-import { Terrain } from './terrain.js?v=20261210-224710';
-import { Environment } from './environment.js?v=20261210-224710';
-import { WaterSystem } from './water.js?v=20261210-224710';
-import { Vegetation, GrassField } from './vegetation.js?v=20261210-224710';
-import { Props } from './props.js?v=20261210-224710';
+import * as THREE from '../../vendor/three.module.js?v=20261211-002149';
+import { RECIPES } from './heightfields.js?v=20261211-002149';
+import { Terrain } from './terrain.js?v=20261211-002149';
+import { Environment } from './environment.js?v=20261211-002149';
+import { WaterSystem } from './water.js?v=20261211-002149';
+import { Vegetation, GrassField } from './vegetation.js?v=20261211-002149';
+import { Props } from './props.js?v=20261211-002149';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 

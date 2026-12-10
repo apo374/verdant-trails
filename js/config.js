@@ -7,7 +7,7 @@ export const GAME = {
   title: 'Verdant Trails',
   subtitle: '— 愛馬と巡る、静かな自然の旅 —',
   saveKey: 'verdant-trails.save',
-  saveVersion: 1,
+  saveVersion: 2,
 };
 
 // 歩様（移動状態）ごとの速度[m/s]と演出パラメータ
@@ -84,8 +84,8 @@ export const QUALITY = {
 
 export const DEFAULT_SETTINGS = {
   masterVolume: 0.9,
-  ambienceVolume: 0.8,
-  hoofVolume: 0.8,
+  ambienceVolume: 1.0,
+  hoofVolume: 0.65,
   sfxVolume: 0.8,
   cameraSensitivity: 1.0,
   cameraShake: 0.7,

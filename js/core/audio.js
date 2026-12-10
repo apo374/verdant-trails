@@ -58,7 +58,7 @@ export class AudioManager {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.vol.master, t, 0.05);
-    this.busAmb.gain.setTargetAtTime(this.vol.ambience, t, 0.05);
+    this.busAmb.gain.setTargetAtTime(this.vol.ambience * 1.6, t, 0.05);
     this.busHoof.gain.setTargetAtTime(this.vol.hoof * 1.1, t, 0.05);
     this.busSfx.gain.setTargetAtTime(this.vol.sfx, t, 0.05);
   }
@@ -126,18 +126,18 @@ export class AudioManager {
     const out = this._gain(0); out.connect(this.busAmb);
     out.gain.setTargetAtTime(1, t, 1.2);
     const send = this._gain(0.5); out.connect(send); send.connect(this.reverb);
-    const A = { type, season, out, layers: {}, world, nextBird: 1, nextGull: 4, nextWave: 0.5, waveIdx: 0, gust: 0.5, gustT: 0, t: 0, babble: [], nextMinmin: 3, nextWhistle: 5 };
+    const A = { type, season, out, layers: {}, world, nextBird: 1, nextGull: 4, nextWave: 0.5, waveIdx: 0, gust: 0.5, gustT: 0, t: 0, babble: [], nextMinmin: 3, nextWhistle: 5, nextChirp: 0.5, nextCuckoo: 8, nextCrow: 6 };
     const L = A.layers;
     // 共通：風
     L.wind = this._layer(this.brown, [this._filter('lowpass', 420, 0.5)], 0.0, out);
     // 夏：セミ（アブラゼミの「ジー」を常に、ミンミンゼミを時々）
     if (season === 'summer' && type !== 'coast') {
-      const bp = this._filter('bandpass', 4800, 3);
-      L.cicada = this._layer(this.white, [bp], 0.0, out);
+      const bp = this._filter('bandpass', 4800, 3), am = this._gain(0.5);
+      L.cicada = this._layer(this.white, [bp, am], 0.0, out);
       const lfo = c.createOscillator(), lg = this._gain(0.5);
-      lfo.frequency.value = 70; lfo.connect(lg); lg.connect(L.cicada.gain.gain); lfo.start();
+      lfo.frequency.value = 70; lfo.connect(lg); lg.connect(am.gain); lfo.start();
       L.cicada.lfo = lfo;
-      L.cicada.gain.gain.setTargetAtTime(type === 'forest' ? 0.05 : 0.035, t, 2);
+      L.cicada.gain.gain.setTargetAtTime(type === 'forest' ? 0.7 : 0.5, t, 2);
     }
     if (type === 'forest' && season !== 'winter') {
       L.leaves = this._layer(this.pink, [this._filter('highpass', 1600), this._filter('lowpass', 6000)], 0.0, out);
@@ -157,6 +157,14 @@ export class AudioManager {
       L.sea = this._layer(this.brown, [this._filter('lowpass', 500, 0.5)], 0, out);
       L.surf = this._layer(this.pink, [this._filter('bandpass', 1800, 0.6)], 0, out);
       L.hiss = this._layer(this.white, [this._filter('highpass', 3500)], 0, out);
+    }
+    // 草むらの虫（草原・森、冬は鳴かない）
+    if ((type === 'grassland' || type === 'forest') && season !== 'winter') {
+      const bp = this._filter('bandpass', type === 'grassland' ? 6800 : 5600, 5), am = this._gain(0.5);
+      L.insects = this._layer(this.white, [bp, am], 0, out);
+      const lfo = c.createOscillator(), lg = this._gain(0.5);
+      lfo.frequency.value = type === 'grassland' ? 38 : 52; lfo.connect(lg); lg.connect(am.gain); lfo.start();
+      L.insects.lfo = lfo;
     }
     if (type === 'grassland' && season !== 'winter') {
       L.grass = this._layer(this.pink, [this._filter('highpass', 2400), this._filter('lowpass', 8000)], 0, out);
@@ -184,18 +192,20 @@ export class AudioManager {
     A.gustT -= dt;
     if (A.gustT <= 0) { A.gustT = rand(3, 8); A.gustTarget = rand(0.2, 1); }
     A.gust += ((A.gustTarget ?? 0.5) - A.gust) * Math.min(1, dt * 0.4);
-    const windBase = A.type === 'grassland' ? 0.22 : A.type === 'coast' ? 0.12 : 0.07;
+    let windBase = A.type === 'grassland' ? 0.24 : A.type === 'coast' ? 0.15 : 0.1;
+    if (A.season === 'winter') windBase *= 1.3;
     const windSpeed = Math.min(1, speed / 9) * 0.06; // 走ると風切り音
     L.wind.gain.gain.setTargetAtTime(windBase * (0.4 + A.gust) + windSpeed, t, 0.3);
     L.wind.filters[0].frequency.setTargetAtTime(300 + A.gust * 500 + speed * 40, t, 0.4);
-    if (L.leaves) L.leaves.gain.gain.setTargetAtTime(0.012 + A.gust * 0.03, t, 0.4);
+    if (L.leaves) L.leaves.gain.gain.setTargetAtTime(0.025 + A.gust * 0.06, t, 0.4);
+    if (L.insects) L.insects.gain.gain.setTargetAtTime((A.season === 'summer' ? 0.5 : 0.3) * (0.6 + 0.4 * Math.sin(A.t * 0.13)), t, 0.8);
     if (L.grass) L.grass.gain.gain.setTargetAtTime(0.015 + A.gust * 0.05, t, 0.3);
 
     if (A.type === 'stream' && W.river) {
       const r = W.river;
       const d = Math.max(0, Math.abs(p.x - r.rx(p.z)) - r.hw(p.z));
       const near = 1 / (1 + d / 7);
-      L.river.gain.gain.setTargetAtTime(0.10 + near * 0.32, t, 0.3);
+      L.river.gain.gain.setTargetAtTime(0.16 + near * 0.34, t, 0.3);
       L.river2.gain.gain.setTargetAtTime(near * 0.05, t, 0.3);
       for (const b of A.babble) {
         b.phase += dt * rand(2, 6);
@@ -209,9 +219,9 @@ export class AudioManager {
     }
     if (A.type === 'coast' && W.shore) {
       const d = Math.max(0, W.shore(p.z) - p.x);
-      const near = 1 / (1 + Math.pow(d / 30, 1.4));
+      const near = 1 / (1 + Math.pow(d / 45, 1.3));
       A.nearSea = near;
-      L.sea.gain.gain.setTargetAtTime(0.12 + near * 0.18, t, 0.5);
+      L.sea.gain.gain.setTargetAtTime(0.18 + near * 0.2, t, 0.5);
       A.nextWave -= dt;
       if (A.nextWave <= 0) { A.nextWave = rand(6.5, 9.5); this._wave(A, near); }
     }
@@ -225,12 +235,27 @@ export class AudioManager {
       A.nextWhistle -= dt;
       if (A.nextWhistle <= 0) { A.nextWhistle = rand(6, 14); this._whistle(A.out); }
     }
+    // 遠くの小鳥のさえずり（途切れない背景）
+    if (A.type !== 'coast' && A.season !== 'winter') {
+      A.nextChirp -= dt;
+      if (A.nextChirp <= 0) { A.nextChirp = rand(0.25, 1.1) * (A.type === 'forest' ? 1 : 1.8); this._chirp(A.out); }
+    }
+    // カッコウ（春・夏の森と草原）
+    if ((A.type === 'forest' || A.type === 'grassland') && A.season !== 'winter') {
+      A.nextCuckoo -= dt;
+      if (A.nextCuckoo <= 0) { A.nextCuckoo = rand(14, 30); this._cuckoo(A.out); }
+    }
+    // 冬：遠くのカラス
+    if (A.season === 'winter') {
+      A.nextCrow -= dt;
+      if (A.nextCrow <= 0) { A.nextCrow = rand(10, 22); this._crow(A.out); }
+    }
     // 鳥
     A.nextBird -= dt;
     if (A.nextBird <= 0) {
       let busy = A.type === 'forest' ? 1 : A.type === 'stream' ? 0.6 : A.type === 'grassland' ? 0.45 : 0.25;
       if (A.season === 'winter') busy *= 0.3;
-      A.nextBird = rand(1.2, 5.5) / busy;
+      A.nextBird = rand(0.8, 4) / busy;
       if (A.type === 'grassland') Math.random() < 0.55 ? this._skylark(A.out) : this._bird(A.out);
       else if (A.type === 'coast') this._bird(A.out, true);
       else this._bird(A.out);
@@ -249,7 +274,7 @@ export class AudioManager {
     g.cancelScheduledValues(t); h.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0.05 * near * amp, t + swell * 0.8);
-    g.linearRampToValueAtTime(0.38 * near * amp, crash + 0.25);
+    g.linearRampToValueAtTime((0.2 + 0.32 * near) * amp, crash + 0.25);
     g.exponentialRampToValueAtTime(0.02, crash + 4.5);
     h.setValueAtTime(h.value, t);
     h.linearRampToValueAtTime(0.0001, t + swell);
@@ -324,6 +349,35 @@ export class AudioManager {
     f.frequency.setValueAtTime(rand(500, 700), t); f.frequency.linearRampToValueAtTime(rand(800, 1100), t + 2); f.frequency.linearRampToValueAtTime(rand(500, 700), t + 4);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.06, t + 1.5); g.gain.linearRampToValueAtTime(0, t + 4.2);
     src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + 4.4);
+  }
+
+  _chirp(out) {
+    const t = this.ctx.currentTime + 0.02, pan = rand(-1, 1), dist = rand(0.15, 0.45);
+    const n = 1 + Math.floor(Math.random() * 4), base = rand(3200, 6500);
+    for (let i = 0; i < n; i++) this._tone(out, { f0: base * rand(0.95, 1.1), f1: base * rand(0.7, 1.2), start: t + i * rand(0.06, 0.12), dur: rand(0.04, 0.09), gain: 0.03 * dist, pan });
+  }
+
+  _cuckoo(out) {
+    const t = this.ctx.currentTime + 0.05, pan = rand(-0.9, 0.9), dist = rand(0.35, 0.7);
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const s = t + i * 0.75;
+      this._tone(out, { f0: 720, f1: 700, start: s, dur: 0.22, gain: 0.07 * dist, pan, attack: 0.03 });
+      this._tone(out, { f0: 580, f1: 560, start: s + 0.26, dur: 0.32, gain: 0.07 * dist, pan, attack: 0.03 });
+    }
+  }
+
+  _crow(out) {
+    const t = this.ctx.currentTime + 0.05, pan = rand(-0.9, 0.9), dist = rand(0.3, 0.7);
+    const n = 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const s = t + i * 0.55;
+      const o = this.ctx.createOscillator(), f = this._filter('bandpass', 1100, 2.5), g = this._gain(0), p = this._pan(pan);
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(560, s); o.frequency.linearRampToValueAtTime(620, s + 0.08); o.frequency.exponentialRampToValueAtTime(430, s + 0.38);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.04 * dist, s + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.42);
+      o.connect(f); f.connect(g); g.connect(p); p.connect(out); o.start(s); o.stop(s + 0.45);
+    }
   }
 
   _skylark(out) {

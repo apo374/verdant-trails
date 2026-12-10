@@ -2,8 +2,8 @@
 //  地図：ステージの地形から地図画像を作り、ミニマップと全体地図を描く
 //  （アイテムの位置は表示しない）
 // ============================================================
-import { WORLD } from '../config.js?v=20261210-224710';
-import { clamp } from '../world/noise.js?v=20261210-224710';
+import { WORLD } from '../config.js?v=20261211-002149';
+import { clamp } from '../world/noise.js?v=20261211-002149';
 
 const PROP_LABELS = { lighthouse: '灯台', barn: '納屋', bigTree: '古木', loneTree: '一本木' };
 

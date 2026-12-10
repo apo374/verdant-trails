@@ -1,7 +1,7 @@
 // ============================================================
 //  水面：池・川・滝・海（手続き的シェーダー）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-224710';
+import * as THREE from '../../vendor/three.module.js?v=20261211-002149';
 
 const NOISE = `
 float hash(vec2 p){ p = fract(p*vec2(127.1, 311.7)); p += dot(p, p+34.5); return fract(p.x*p.y); }

@@ -1,7 +1,7 @@
 // ============================================================
 //  セーブデータ管理（localStorage／バージョン付き／破損時も起動可能）
 // ============================================================
-import { GAME, STAMINA, DEFAULT_SETTINGS } from '../config.js?v=20261210-224710';
+import { GAME, STAMINA, DEFAULT_SETTINGS } from '../config.js?v=20261211-002149';
 
 function defaults() {
   return {
@@ -31,7 +31,13 @@ function defaults() {
 
 // 将来のバージョンアップ時の移行処理をここに追加する
 const MIGRATIONS = {
-  // 例: 1: (d) => { d.newField = ...; return d; },
+  // ver.1 → 2：環境音を大きく、足音を少し小さくした新しい既定値に（自分で変えていない人のみ）
+  1: (d) => {
+    const s = d.settings || {};
+    if (s.ambienceVolume === 0.8) s.ambienceVolume = 1.0;
+    if (s.hoofVolume === 0.8) s.hoofVolume = 0.65;
+    return d;
+  },
 };
 
 function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
