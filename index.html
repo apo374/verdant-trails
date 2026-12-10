@@ -9,6 +9,8 @@
 <title>Verdant Trails</title>
 <meta name="claude:search" content="スマートフォンの横画面で遊ぶ一人称視点の3D乗馬ゲーム。森林・渓流・海岸・草原を愛馬と自由に散策し、木の実や貝殻、宝物を見つけて図鑑を完成させる。ジョイスティックで歩き、ボタンで駆け、愛馬は少しずつ成長する。ホーストレッキング、乗馬シミュレーション、自然探索ゲーム。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%232c3a2e%22/%3E%3Cpath d=%22M10 22c0-7 4-12 12-13-1 8-5 13-12 13z%22 fill=%22%23d9b56c%22/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,6 +20,7 @@
 
   <!-- タイトル -->
   <section id="screen-title" class="screen">
+    <button id="btn-fs-title" class="round-btn small fs-btn" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
     <div class="title-wrap">
       <div class="title-ornament">✦</div>
       <h1 id="game-title" class="game-title"></h1>
@@ -26,6 +29,7 @@
         <button class="menu-btn" data-go="stages"><span class="en">PLAY</span><span class="ja">ステージを選ぶ</span></button>
         <button class="menu-btn" data-go="collection"><span class="en">COLLECTION</span><span class="ja">図鑑</span></button>
         <button class="menu-btn" data-go="horse"><span class="en">HORSE</span><span class="ja">愛馬</span></button>
+        <button class="menu-btn" data-go="howto"><span class="en">HOW TO PLAY</span><span class="ja">遊び方</span></button>
         <button class="menu-btn" data-go="settings"><span class="en">SETTINGS</span><span class="ja">設定</span></button>
       </nav>
     </div>
@@ -90,6 +94,54 @@
         <input id="horse-name" maxlength="12" autocomplete="off" spellcheck="false"><button id="horse-name-save" class="small-btn">名前を変更</button>
       </div><div id="horse-bond" class="bond"></div></div>
       <div id="horse-stats" class="horse-stats"></div>
+    </div>
+  </section>
+
+  <!-- 遊び方 -->
+  <section id="screen-howto" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-back>‹ 戻る</button>
+      <h2><span class="en">HOW TO PLAY</span><span class="ja">遊び方</span></h2>
+      <span class="head-spacer"></span>
+    </header>
+    <div class="howto">
+      <p class="howto-lead">勝ち負けも制限時間もない。愛馬と自然の中を好きなように歩き、見つけたものを図鑑に記録していこう。</p>
+      <div class="howto-grid">
+        <article class="howto-card">
+          <h3><span class="en">RIDE</span>歩く・走る</h3>
+          <ul>
+            <li><b>画面左</b>に指を置いて倒すと進む。軽く倒すと常歩（なみあし）、大きく倒すと速歩（はやあし）。</li>
+            <li><b>画面右</b>をなでると周りを見渡せる。移動しながらでも使える。</li>
+            <li><b>「駆ける」</b>で駈歩（かけあし）。タップでON/OFF、長押し中だけONにもできる。ONのまま指を離すと前へ駆け続ける。</li>
+          </ul>
+        </article>
+        <article class="howto-card">
+          <h3><span class="en">STAMINA</span>スタミナ</h3>
+          <ul>
+            <li>走ると減り、0になると歩くことしかできない。<b>立ち止まると回復</b>する。</li>
+            <li>りんご・にんじん・牧草・若草を拾うと、愛馬が食べて回復する。</li>
+            <li><b>金色のりんご</b>は各ステージに2個。食べると最大スタミナが増える。</li>
+          </ul>
+        </article>
+        <article class="howto-card">
+          <h3><span class="en">DISCOVER</span>見つける</h3>
+          <ul>
+            <li>地面が<b>キラッと光る</b>場所に近づくと「拾う」ボタンが出る。</li>
+            <li><b>宝物</b>は全22種。一度拾うと二度と出てこない。</li>
+            <li><b>自然図鑑</b>は各ステージ8種。木の根元・岩陰・水辺・小道の先などを探そう。</li>
+            <li>珍しいものほど道から外れた場所にあり、光も控えめ。</li>
+          </ul>
+        </article>
+        <article class="howto-card">
+          <h3><span class="en">BOND</span>愛馬との絆</h3>
+          <ul>
+            <li>たくさん走るほど、少しずつ持久力と速さが上がる。</li>
+            <li>ごはんをあげたり新しい発見をしたりすると<b>親密度</b>が上がり、スタミナが回復しやすくなる。</li>
+            <li>名前は「HORSE」の画面で変えられる。</li>
+          </ul>
+        </article>
+      </div>
+      <p class="howto-foot">右上の ☰ で一時停止・図鑑・ステージ選択へ　／　記録は自動で保存される　／　PCでは W A S D で移動、Shift で駆ける、E で拾う、マウスのドラッグで見渡す</p>
     </div>
   </section>
 
@@ -163,6 +215,7 @@
         <button class="menu-btn" data-pause="resume"><span class="en">RESUME</span><span class="ja">散策に戻る</span></button>
         <button class="menu-btn" data-pause="collection"><span class="en">COLLECTION</span><span class="ja">図鑑</span></button>
         <button class="menu-btn" data-pause="horse"><span class="en">HORSE</span><span class="ja">愛馬</span></button>
+        <button class="menu-btn" data-pause="howto"><span class="en">HOW TO PLAY</span><span class="ja">遊び方</span></button>
         <button class="menu-btn" data-pause="settings"><span class="en">SETTINGS</span><span class="ja">設定</span></button>
         <button class="menu-btn" data-pause="stages"><span class="en">STAGES</span><span class="ja">ステージ選択へ</span></button>
         <button class="menu-btn" data-pause="title"><span class="en">TITLE</span><span class="ja">タイトルへ</span></button>

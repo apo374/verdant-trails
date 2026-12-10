@@ -105,10 +105,11 @@ class Game {
 
   openScreen(name, from) {
     this.returnTo = from;
-    if (name === 'stages') { this.ui.renderStages((st) => { audio.tap(); this.startStage(st); }); this.ui.show('screen-stages'); }
+    if (name === 'stages') { this.ui.renderStages((st) => { audio.tap(); this._autoFullscreen(); this.startStage(st); }); this.ui.show('screen-stages'); }
     if (name === 'collection') { this.ui.renderCollection(this.stage?.id); this.ui.show('screen-collection'); }
     if (name === 'horse') { this.ui.renderHorse((n) => { saveManager.data.horse.name = n; saveManager.save(); }); this.ui.show('screen-horse'); }
     if (name === 'settings') { this.ui.renderSettings(this._settingsHandlers()); this.ui.show('screen-settings'); }
+    if (name === 'howto') { this.ui.show('screen-howto'); document.querySelector('#screen-howto .howto').scrollTop = 0; }
     this.state = name;
   }
 
@@ -236,6 +237,18 @@ class Game {
     };
   }
 
+  // スマートフォンでは、ステージ開始のタップで自動的に全画面にする（タップ操作の中でしか許可されないため）
+  _autoFullscreen() {
+    const d = document, el = d.documentElement;
+    if (!matchMedia('(pointer: coarse)').matches || d.fullscreenElement || d.webkitFullscreenElement) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+    } catch (e) {}
+  }
+
   async _toggleFullscreen() {
     const d = document, el = d.documentElement;
     try {
@@ -249,6 +262,9 @@ class Game {
   // ---------------- イベント ----------------
   _bind() {
     document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { audio.tap(); this.openScreen(b.dataset.go, 'title'); }));
+    const fsT = document.querySelector('#btn-fs-title');
+    if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) fsT.classList.add('hidden');
+    fsT.addEventListener('click', () => this._toggleFullscreen());
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => this.goBack()));
     document.querySelectorAll('[data-pause]').forEach((b) => b.addEventListener('click', () => {
       audio.tap();
