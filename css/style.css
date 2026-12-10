@@ -206,6 +206,12 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .round-btn { pointer-events: auto; display: flex; align-items: center; justify-content: center; flex-direction: column; border-radius: 50%; background: rgba(16,22,17,0.38); border: 1px solid rgba(255,255,255,0.18); color: var(--ink); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .round-btn.small { width: 38px; height: 38px; }
 .round-btn.small svg { width: 18px; height: 18px; }
+.minimap { position: absolute; right: calc(14px + var(--sar)); top: calc(56px + var(--sat)); width: 112px; height: 112px; border-radius: 50%; overflow: hidden; pointer-events: auto; border: 2px solid rgba(243,239,228,0.55); box-shadow: 0 3px 14px rgba(0,0,0,0.35); padding: 0; background: #1a2219; }
+.minimap canvas { width: 100%; height: 100%; display: block; }
+.mm-me { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -8px 0 0 -6px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 14px solid #ffd36b; filter: drop-shadow(0 0 2px rgba(0,0,0,0.8)); }
+#mapview { z-index: 16; }
+.map-c { position: absolute; left: 0; right: 0; top: calc(56px + var(--sat)); bottom: calc(26px + var(--sab)); width: 100%; height: calc(100% - 82px - var(--sat) - var(--sab)); }
+.map-note { position: absolute; left: 0; right: 0; bottom: calc(6px + var(--sab)); margin: 0; text-align: center; font-size: 10px; color: var(--ink-faint); letter-spacing: .08em; }
 .joy { position: absolute; left: calc(13vw + var(--sal)); top: 72%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.22); background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); pointer-events: none; transition: opacity .3s; opacity: .55; }
 .joy.active { opacity: 1; transition: none; }
 .joy-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(243,239,228,0.75); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }

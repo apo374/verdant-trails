@@ -2,9 +2,9 @@
 //  一人称視点の馬：首・頭部・耳・たてがみ・馬具の手続き的モデルとアニメーション
 //  座標系：騎乗者の目の位置が原点、-Z が前方
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-184504';
-import { hairTexture, maneTexture, softDotTexture } from '../world/textures.js?v=20261210-184504';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-184504';
+import * as THREE from '../../vendor/three.module.js?v=20261210-224710';
+import { hairTexture, maneTexture, softDotTexture } from '../world/textures.js?v=20261210-224710';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-224710';
 
 const COAT = new THREE.Color('#8a4a26');
 const DARK = new THREE.Color('#2b1a12');

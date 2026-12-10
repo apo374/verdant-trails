@@ -1,22 +1,23 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261210-184504';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-184504';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-184504';
-import { SEASONS, seasonalStage } from './data/seasons.js?v=20261210-184504';
-import { saveManager } from './core/save.js?v=20261210-184504';
-import { audio } from './core/audio.js?v=20261210-184504';
-import { StageWorld } from './world/stageWorld.js?v=20261210-184504';
-import { HorseRig } from './game/horse.js?v=20261210-184504';
-import { Player } from './game/player.js?v=20261210-184504';
-import { StaminaSystem } from './game/stamina.js?v=20261210-184504';
-import { ItemManager } from './game/items.js?v=20261210-184504';
-import { collection } from './game/collection.js?v=20261210-184504';
-import { growth } from './game/growth.js?v=20261210-184504';
-import { Input } from './ui/input.js?v=20261210-184504';
-import { UI } from './ui/ui.js?v=20261210-184504';
-import { IconRenderer } from './ui/icons.js?v=20261210-184504';
+import * as THREE from '../vendor/three.module.js?v=20261210-224710';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-224710';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-224710';
+import { SEASONS, seasonalStage } from './data/seasons.js?v=20261210-224710';
+import { saveManager } from './core/save.js?v=20261210-224710';
+import { audio } from './core/audio.js?v=20261210-224710';
+import { StageWorld } from './world/stageWorld.js?v=20261210-224710';
+import { HorseRig } from './game/horse.js?v=20261210-224710';
+import { Player } from './game/player.js?v=20261210-224710';
+import { StaminaSystem } from './game/stamina.js?v=20261210-224710';
+import { ItemManager } from './game/items.js?v=20261210-224710';
+import { collection } from './game/collection.js?v=20261210-224710';
+import { growth } from './game/growth.js?v=20261210-224710';
+import { Input } from './ui/input.js?v=20261210-224710';
+import { UI } from './ui/ui.js?v=20261210-224710';
+import { IconRenderer } from './ui/icons.js?v=20261210-224710';
+import { StageMap } from './ui/map.js?v=20261210-224710';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -140,6 +141,8 @@ class Game {
     await this._loadWorld(stage, null, (p, m) => this.ui.loading(stage, p, m));
     this.stage = stage;
     this.items = new ItemManager(this.scene, this.world, stage);
+    this.map = new StageMap(this.world, stage);
+    this.mmTimer = 0;
     this.world.grass.setExclusions(this.items.items);
     const s = this.world.recipe.start;
     this.player.place(s.x, s.z, this._pathYaw(s.x, s.z, s.yaw), this.world.terrain);
@@ -199,12 +202,50 @@ class Game {
     this.ui.setHint(null);
     this.earHint = 0;
     this.items?.dispose(); this.items = null;
+    this.map = null;
     this.stage = null;
     saveManager.flush();
     $('#hud').classList.add('hidden');
     this._enterAttract();
     if (to === 'title') this.goTitle();
     else { this.openScreen('stages', 'title'); }
+  }
+
+  // ---------------- 地図 ----------------
+  openMap(from) {
+    if (!this.map) return;
+    audio.tap();
+    this.mapFrom = from;
+    this.state = 'map';
+    this.input.setEnabled(false);
+    this.ui.setHint(null);
+    document.querySelector('#map-title').textContent = `${this.stage.name}${this.stage.season && this.stage.season.id !== 'spring' ? '・' + this.stage.season.name : ''}の地図`;
+    this.ui.show('mapview');
+    requestAnimationFrame(() => this._drawFullMap());
+  }
+
+  _drawFullMap() {
+    const c = document.querySelector('#map-c'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = c.clientWidth, H = c.clientHeight;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.map.drawFull(g, W, H, this.player.pos, this.player.yaw);
+  }
+
+  closeMap() {
+    audio.tap();
+    if (this.mapFrom === 'pause') { this.state = 'pause'; this.ui.show('pause'); }
+    else this.resume();
+  }
+
+  _drawMinimap(dt) {
+    this.mmTimer -= dt;
+    if (this.mmTimer > 0 || !this.map) return;
+    this.mmTimer = 0.08;
+    const c = this._mm || (this._mm = document.querySelector('#minimap-c'));
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr);
+    if (c.width !== W) { c.width = c.height = W; }
+    this.map.drawMini(c.getContext('2d'), W, this.player.pos, this.player.yaw + this.player.lookYaw);
   }
 
   openPause() {
@@ -277,6 +318,10 @@ class Game {
   // ---------------- イベント ----------------
   _bind() {
     document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { audio.tap(); this.openScreen(b.dataset.go, 'title'); }));
+    document.querySelector('#minimap').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (this.state === 'play') this.openMap('play'); });
+    document.querySelector('#map-close').addEventListener('click', () => this.closeMap());
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyN') { if (this.state === 'play') this.openMap('play'); else if (this.state === 'map') this.closeMap(); } });
+    window.addEventListener('resize', () => { if (this.state === 'map') this._drawFullMap(); });
     const fsT = document.querySelector('#btn-fs-title');
     if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) fsT.classList.add('hidden');
     fsT.addEventListener('click', () => this._toggleFullscreen());
@@ -285,6 +330,7 @@ class Game {
       audio.tap();
       const a = b.dataset.pause;
       if (a === 'resume') this.resume();
+      else if (a === 'map') this.openMap('pause');
       else if (a === 'stages' || a === 'title') this.exitStage(a);
       else this.openScreen(a, 'pause');
     }));
@@ -322,7 +368,7 @@ class Game {
     this.time += dt;
     if (this.world && this.state !== 'loading') {
       if (this.state === 'play') this._updatePlay(dt);
-      else if (this.state === 'pause') this._updateRig(dt, { moveX: 0 });
+      else if (this.state === 'pause' || this.state === 'map') this._updateRig(dt, { moveX: 0 });
       else this._updateAttract(dt);
       this.world.update(dt, this.time, this.camera, this.player.pos);
       this.items?.update(dt, this.player.pos);
@@ -404,6 +450,7 @@ class Game {
       if (!this.seenViewpoints.has(vp.name) && Math.hypot(vp.x - p.pos.x, vp.z - p.pos.z) < 12) { this.seenViewpoints.add(vp.name); this.ui.viewpoint(vp.name); }
     }
 
+    this._drawMinimap(dt);
     this.hudTimer -= dt;
     if (this.hudTimer <= 0) { this.hudTimer = 0.1; this.ui.setStamina(st.value, st.max, st.exhausted); this.ui.setDash(this.input.dash && st.canRun()); }
   }
