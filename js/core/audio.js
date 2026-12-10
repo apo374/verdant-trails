@@ -322,7 +322,8 @@ export class AudioManager {
   setHoofStyle(id) { this.hoofStyle = AudioManager.HOOF_STYLES[id] ? id : 'pavement'; }
 
   // pitch は蹄ごとの高さの違い（リズム感を出す）
-  hoof(surface, intensity = 1, pan = 0, pitch = 1, when = 0) {
+  // boom: 低音を上乗せする量（「パカラッ」の「パ」などに使う）
+  hoof(surface, intensity = 1, pan = 0, pitch = 1, when = 0, boom = 0) {
     if (!this.ready || this.ctx.state !== 'running') return;
     const c = this.ctx, t0 = (when || c.currentTime) + 0.005;
     const S = AudioManager.HOOF_STYLES[this.hoofStyle || 'pavement'];
@@ -355,6 +356,11 @@ export class AudioManager {
     hit(this.pink, 'bandpass', S.po[0] * 1.7 * pj, 2, S.po[2] * 1.2 * G.hard, S.po[3] * 0.6, gap + 0.002);
     // ド（重み）
     hit(this.brown, 'lowpass', S.low[0], 0.8, S.low[1] * 0.6, S.low[2], gap, out);
+    if (boom > 0) {
+      // 深い「ドン」（イヤホン向け）と、スマホのスピーカーでも聞こえる帯域の胴鳴り
+      hit(this.brown, 'lowpass', 150, 0.9, 1.35 * boom, 0.11, gap * 0.6, out);
+      hit(this.pink, 'bandpass', 240, 1.4, 1.15 * boom, 0.08, gap * 0.6, out);
+    }
     // 地面の質感
     switch (surface) {
       case 'grass': hit(this.white, 'highpass', 3500, 0.7, 0.05, 0.05, 0.01, out); break;
@@ -379,11 +385,12 @@ export class AudioManager {
     const prev = this.hoofStyle;
     this.setHoofStyle(style);
     const t = this.ctx.currentTime + 0.05;
-    const walk = [0, 0.26, 0.52, 0.78, 1.04, 1.3, 1.56, 1.82], wp = [0.96, 1.1, 1.0, 1.14];
-    walk.forEach((d, i) => this.hoof('dirt', 0.62, (i % 2 ? 0.18 : -0.18), wp[i % 4], t + d));
+    // 常歩：2拍ずつまとまった「パカ…パカ…」を4回
+    const walk = [0, 0.17, 0.52, 0.68], wp = [1.0, 1.12, 0.96, 1.08], wa = [1.0, 0.78, 0.94, 0.75], wb = [0.45, 0, 0.35, 0];
+    for (let k = 0; k < 4; k++) walk.forEach((d, i) => this.hoof('dirt', 0.62 * wa[i], (i % 2 ? 0.18 : -0.18), wp[i], t + k * 1.05 + d + Math.random() * 0.02, wb[i]));
     // 駈歩「パ・カ・ラッ」を4回
-    const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.0, 0.9, 0.82];
-    for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 2.4 + k * 0.57 + d));
+    const can = [0, 0.091, 0.182], cp = [1.0, 1.14, 0.94], ca = [1.0, 0.9, 0.82], cb = [1, 0, 0];
+    for (let k = 0; k < 4; k++) can.forEach((d, i) => this.hoof('dirt', ca[i], (i % 2 ? 0.18 : -0.18), cp[i], t + 4.4 + k * 0.57 + d, cb[i]));
     this.hoofStyle = prev;
     this.setHoofStyle(style);
   }

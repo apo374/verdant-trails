@@ -1,13 +1,14 @@
 // ============================================================
 //  プレイヤー（騎乗者と馬）の操作：歩様・旋回・衝突・視点・足音
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261210-182601';
-import { GAITS, MOVE, WORLD } from '../config.js?v=20261210-182601';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-182601';
+import * as THREE from '../../vendor/three.module.js?v=20261210-182902';
+import { GAITS, MOVE, WORLD } from '../config.js?v=20261210-182902';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261210-182902';
 
 // 歩様ごとの蹄音のタイミング（1完歩を0..1としたときの位相、左右）
 const FOOTFALLS = {
-  walk: [[0.0, -1], [0.25, -1], [0.5, 1], [0.75, 1]],
+  // 常歩：2拍ずつまとまった「パカ…パカ…」（等間隔だと機械的に聞こえるため）
+  walk: [[0.0, -1], [0.16, 1], [0.5, 1], [0.65, -1]],
   trot: [[0.0, -1], [0.025, 1], [0.5, 1], [0.525, -1]],
   // 駈歩：「パ・カ・ラッ」の3拍＋空中にいる間の休み
   canter: [[0.0, -1], [0.16, 1], [0.32, -1]],
@@ -142,9 +143,15 @@ export class Player {
       const crossed = (p) => (prevPhase <= this.phase ? p > prevPhase && p <= this.phase : p > prevPhase || p <= this.phase);
       const inten = gaitForSound === 'canter' ? 1.0 : gaitForSound === 'trot' ? 0.82 : 0.62;
       const surf = this.inWater ? 'water' : this.surface;
-      const pitches = gaitForSound === 'canter' ? [1.0, 1.14, 0.94] : gaitForSound === 'trot' ? [1.0, 1.06, 1.08, 1.02] : [0.96, 1.1, 1.0, 1.14];
-      const accents = gaitForSound === 'canter' ? [1.0, 0.9, 0.82] : [1, 1, 1, 1];
-      ff.forEach(([p, side], i) => { if (crossed(p)) audio.hoof(surf, inten * accents[i] * (0.92 + Math.random() * 0.12), side * 0.18, pitches[i]); });
+      const pitches = gaitForSound === 'canter' ? [1.0, 1.14, 0.94] : gaitForSound === 'trot' ? [1.0, 1.06, 1.08, 1.02] : [1.0, 1.12, 0.96, 1.08];
+      const accents = gaitForSound === 'canter' ? [1.0, 0.9, 0.82] : gaitForSound === 'walk' ? [1.0, 0.78, 0.94, 0.75] : [1, 1, 1, 1];
+      const booms = gaitForSound === 'canter' ? [1, 0, 0] : gaitForSound === 'walk' ? [0.45, 0, 0.35, 0] : [0, 0, 0, 0];
+      ff.forEach(([p, side], i) => {
+        if (!crossed(p)) return;
+        // 常歩はタイミングを少しだけ揺らして自然に
+        const when = gaitForSound === 'walk' && audio.ctx ? audio.ctx.currentTime + Math.random() * 0.025 : 0;
+        audio.hoof(surf, inten * accents[i] * (0.92 + Math.random() * 0.12), side * 0.18, pitches[i], when, booms[i]);
+      });
       if (gaitForSound === 'canter' && crossed(0.46)) audio.breath(0.9);
       if (gaitForSound === 'trot' && crossed(0.3)) { this.breathCount++; if (this.breathCount % 2 === 0) audio.breath(0.45); }
     }
