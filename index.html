@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d2a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Verdant Trails</title>
+<meta name="claude:search" content="スマートフォンの横画面で遊ぶ一人称視点の3D乗馬ゲーム。森林・渓流・海岸・草原を愛馬と自由に散策し、木の実や貝殻、宝物を見つけて図鑑を完成させる。ジョイスティックで歩き、ボタンで駆け、愛馬は少しずつ成長する。ホーストレッキング、乗馬シミュレーション、自然探索ゲーム。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%232c3a2e%22/%3E%3Cpath d=%22M10 22c0-7 4-12 12-13-1 8-5 13-12 13z%22 fill=%22%23d9b56c%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+
+  <!-- タイトル -->
+  <section id="screen-title" class="screen">
+    <div class="title-wrap">
+      <div class="title-ornament">✦</div>
+      <h1 id="game-title" class="game-title"></h1>
+      <p id="game-subtitle" class="subtitle"></p>
+      <nav class="title-menu">
+        <button class="menu-btn" data-go="stages"><span class="en">PLAY</span><span class="ja">ステージを選ぶ</span></button>
+        <button class="menu-btn" data-go="collection"><span class="en">COLLECTION</span><span class="ja">図鑑</span></button>
+        <button class="menu-btn" data-go="horse"><span class="en">HORSE</span><span class="ja">愛馬</span></button>
+        <button class="menu-btn" data-go="settings"><span class="en">SETTINGS</span><span class="ja">設定</span></button>
+      </nav>
+    </div>
+    <div class="title-foot">音を鳴らすには画面をタップ ・ 自動保存</div>
+  </section>
+
+  <!-- ステージ選択 -->
+  <section id="screen-stages" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-back>‹ 戻る</button>
+      <h2><span class="en">SELECT STAGE</span><span class="ja">ステージ選択</span></h2>
+      <span class="head-spacer"></span>
+    </header>
+    <div id="stage-cards" class="stage-cards"></div>
+  </section>
+
+  <!-- 図鑑 -->
+  <section id="screen-collection" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-back>‹ 戻る</button>
+      <div class="tabs" id="col-tabs">
+        <button class="tab active" data-tab="treasure">宝物図鑑</button>
+        <button class="tab" data-tab="nature">自然図鑑</button>
+      </div>
+      <span class="head-spacer"></span>
+    </header>
+    <div class="journal">
+      <div class="journal-side">
+        <div id="col-subtabs" class="subtabs"></div>
+        <div class="col-progress">
+          <div class="col-progress-label"><span id="col-prog-title"></span><span id="col-prog-num"></span></div>
+          <div class="bar"><i id="col-prog-bar"></i></div>
+          <div id="col-prog-pct" class="col-pct"></div>
+        </div>
+        <p class="journal-note" id="col-note"></p>
+      </div>
+      <div id="col-grid" class="col-grid"></div>
+    </div>
+    <div id="col-detail" class="modal hidden">
+      <div class="detail-card">
+        <button class="close-x" data-close>×</button>
+        <div class="detail-icon"><img id="det-img" alt=""></div>
+        <div class="detail-body">
+          <div id="det-rarity" class="rarity-tag"></div>
+          <h3 id="det-name"></h3>
+          <p id="det-desc"></p>
+          <dl id="det-meta"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 愛馬 -->
+  <section id="screen-horse" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-back>‹ 戻る</button>
+      <h2><span class="en">MY HORSE</span><span class="ja">愛馬の記録</span></h2>
+      <span class="head-spacer"></span>
+    </header>
+    <div class="horse-sheet">
+      <div class="horse-portrait"><img id="horse-img" alt=""><div class="name-row">
+        <input id="horse-name" maxlength="12" autocomplete="off" spellcheck="false"><button id="horse-name-save" class="small-btn">名前を変更</button>
+      </div><div id="horse-bond" class="bond"></div></div>
+      <div id="horse-stats" class="horse-stats"></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="screen-settings" class="screen panel-screen">
+    <header class="screen-head">
+      <button class="back-btn" data-back>‹ 戻る</button>
+      <h2><span class="en">SETTINGS</span><span class="ja">設定</span></h2>
+      <span class="head-spacer"></span>
+    </header>
+    <div class="settings-grid" id="settings-grid"></div>
+  </section>
+
+  <!-- ローディング -->
+  <section id="screen-loading" class="screen">
+    <div class="loading-wrap">
+      <div id="load-stage" class="load-stage"></div>
+      <div id="load-msg" class="load-msg">読み込んでいます</div>
+      <div class="load-bar"><i id="load-bar"></i></div>
+    </div>
+  </section>
+
+  <!-- プレイ画面 -->
+  <section id="hud" class="hidden">
+    <div id="touch-layer"></div>
+    <div class="hud-tl">
+      <div id="hud-stage" class="hud-stage"></div>
+      <div class="stamina">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M6 3c-1.5 2-2 4.5-2 7 0 4.4 3.6 8 8 8s8-3.6 8-8c0-2.5-.5-5-2-7h-2.6c1.1 1.8 1.6 4 1.6 6 0 3-2.2 5.5-5 5.5S7 12 7 9c0-2 .5-4.2 1.6-6z" fill="currentColor"/></svg>
+        <div class="stamina-bar"><i id="stam-fill"></i><b id="stam-flash"></b></div>
+        <span id="stam-num" class="stam-num"></span>
+      </div>
+    </div>
+    <div class="hud-tr">
+      <div class="counter" title="宝物"><svg viewBox="0 0 24 24" class="ico"><path d="M12 2l4 5-4 15L8 7z M3 8l5-1 4 15z M21 8l-5-1-4 15z" fill="currentColor" opacity=".9"/></svg><span id="cnt-treasure"></span></div>
+      <div class="counter" title="自然図鑑"><svg viewBox="0 0 24 24" class="ico"><path d="M5 19c0-8 6-14 15-15-1 9-7 15-15 15zm0 0l8-8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span id="cnt-nature"></span></div>
+      <button id="btn-menu" class="round-btn small" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="joy" class="joy"><div id="joy-knob" class="joy-knob"></div></div>
+    <div class="hud-br">
+      <button id="btn-pick" class="pick-btn hidden"><span class="pick-ico">✋</span><span id="pick-label">拾う</span></button>
+      <button id="btn-dash" class="round-btn dash" aria-label="ダッシュ">
+        <svg viewBox="0 0 32 32"><path d="M7 9l7 7-7 7M16 9l7 7-7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>駆ける</span>
+      </button>
+    </div>
+    <div id="toasts" class="toasts"></div>
+    <div id="viewpoint-hint" class="viewpoint-hint hidden"></div>
+  </section>
+
+  <!-- 発見演出 -->
+  <div id="discovery" class="discovery hidden">
+    <div class="disc-burst"></div>
+    <div class="disc-card">
+      <div class="disc-head">NEW DISCOVERY</div>
+      <img id="disc-img" alt="">
+      <div id="disc-rarity" class="rarity-tag"></div>
+      <div id="disc-name" class="disc-name"></div>
+      <div id="disc-sub" class="disc-sub"></div>
+    </div>
+  </div>
+  <div id="complete" class="complete hidden">
+    <div class="complete-inner"><div class="complete-orn">❦</div><div class="complete-en">COMPLETE</div><div id="complete-name" class="complete-name"></div><div class="complete-sub">すべての記録がそろいました</div></div>
+  </div>
+
+  <!-- 一時停止メニュー -->
+  <section id="pause" class="screen panel-screen">
+    <div class="pause-wrap">
+      <h2 class="pause-title"><span class="en">PAUSE</span><span id="pause-stage" class="ja"></span></h2>
+      <nav class="pause-menu">
+        <button class="menu-btn" data-pause="resume"><span class="en">RESUME</span><span class="ja">散策に戻る</span></button>
+        <button class="menu-btn" data-pause="collection"><span class="en">COLLECTION</span><span class="ja">図鑑</span></button>
+        <button class="menu-btn" data-pause="horse"><span class="en">HORSE</span><span class="ja">愛馬</span></button>
+        <button class="menu-btn" data-pause="settings"><span class="en">SETTINGS</span><span class="ja">設定</span></button>
+        <button class="menu-btn" data-pause="stages"><span class="en">STAGES</span><span class="ja">ステージ選択へ</span></button>
+        <button class="menu-btn" data-pause="title"><span class="en">TITLE</span><span class="ja">タイトルへ</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <div id="confirm" class="modal hidden">
+    <div class="confirm-card"><p id="confirm-msg"></p><div class="confirm-btns"><button id="confirm-no" class="small-btn">やめる</button><button id="confirm-yes" class="small-btn danger">実行する</button></div></div>
+  </div>
+
+  <div id="rotate" class="rotate">
+    <div class="rotate-ico">⤾</div>
+    <p>スマートフォンを横向きにしてお楽しみください</p>
+  </div>
+  <div id="fps" class="fps hidden"></div>
+  <noscript><p style="color:#fff;padding:2em">JavaScript を有効にしてください。</p></noscript>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
