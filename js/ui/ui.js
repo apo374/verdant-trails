@@ -1,13 +1,13 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js';
-import { STAGES } from '../data/stages.js';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js';
-import { collection } from '../game/collection.js';
-import { growth } from '../game/growth.js';
-import { saveManager } from '../core/save.js';
-import { paperDataURL } from '../world/textures.js';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261210-1816';
+import { STAGES } from '../data/stages.js?v=20261210-1816';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261210-1816';
+import { collection } from '../game/collection.js?v=20261210-1816';
+import { growth } from '../game/growth.js?v=20261210-1816';
+import { saveManager } from '../core/save.js?v=20261210-1816';
+import { paperDataURL } from '../world/textures.js?v=20261210-1816';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

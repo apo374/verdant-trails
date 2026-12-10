@@ -1,21 +1,21 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js';
-import { saveManager } from './core/save.js';
-import { audio } from './core/audio.js';
-import { StageWorld } from './world/stageWorld.js';
-import { HorseRig } from './game/horse.js';
-import { Player } from './game/player.js';
-import { StaminaSystem } from './game/stamina.js';
-import { ItemManager } from './game/items.js';
-import { collection } from './game/collection.js';
-import { growth } from './game/growth.js';
-import { Input } from './ui/input.js';
-import { UI } from './ui/ui.js';
-import { IconRenderer } from './ui/icons.js';
+import * as THREE from '../vendor/three.module.js?v=20261210-1816';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261210-1816';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261210-1816';
+import { saveManager } from './core/save.js?v=20261210-1816';
+import { audio } from './core/audio.js?v=20261210-1816';
+import { StageWorld } from './world/stageWorld.js?v=20261210-1816';
+import { HorseRig } from './game/horse.js?v=20261210-1816';
+import { Player } from './game/player.js?v=20261210-1816';
+import { StaminaSystem } from './game/stamina.js?v=20261210-1816';
+import { ItemManager } from './game/items.js?v=20261210-1816';
+import { collection } from './game/collection.js?v=20261210-1816';
+import { growth } from './game/growth.js?v=20261210-1816';
+import { Input } from './ui/input.js?v=20261210-1816';
+import { UI } from './ui/ui.js?v=20261210-1816';
+import { IconRenderer } from './ui/icons.js?v=20261210-1816';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);

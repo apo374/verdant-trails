@@ -1,10 +1,10 @@
 // ============================================================
 //  地形：メッシュ生成・高さ取得・地面テクスチャの描画
 // ============================================================
-import * as THREE from '../../vendor/three.module.js';
-import { WORLD } from '../config.js';
-import { Simplex, mulberry32, smoothstep, clamp } from './noise.js';
-import { makeCanvas, detailTexture } from './textures.js';
+import * as THREE from '../../vendor/three.module.js?v=20261210-1816';
+import { WORLD } from '../config.js?v=20261210-1816';
+import { Simplex, mulberry32, smoothstep, clamp } from './noise.js?v=20261210-1816';
+import { makeCanvas, detailTexture } from './textures.js?v=20261210-1816';
 
 export class Terrain {
   constructor(recipe, stage, quality) {

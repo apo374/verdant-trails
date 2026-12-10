@@ -2,8 +2,8 @@
 //  地形レシピ：ステージごとの地形・道・水・ランドマークを定義する
 //  stages.js の terrain.recipe からここの関数が呼ばれる
 // ============================================================
-import { Simplex, smoothstep, clamp, lerp } from './noise.js';
-import { smoothPath, PathSet } from './paths.js';
+import { Simplex, smoothstep, clamp, lerp } from './noise.js?v=20261210-1816';
+import { smoothPath, PathSet } from './paths.js?v=20261210-1816';
 
 const gauss = (x, z, cx, cz, s) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * s * s));
 const g1 = (v, c, s) => Math.exp(-(((v - c) / s) ** 2));
