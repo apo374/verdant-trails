@@ -434,6 +434,7 @@ export class AudioManager {
       dirt: { hard: 0.9, muf: 9000 }, rock: { hard: 1.0, muf: 12000 }, gravel: { hard: 0.85, muf: 8000 },
       grass: { hard: 0.45, muf: 2800 }, leaves: { hard: 0.5, muf: 3200 }, sand: { hard: 0.3, muf: 1800 }, water: { hard: 0.15, muf: 1500 },
       snow: { hard: 0.3, muf: 2200 },
+      wood: { hard: 1.0, muf: 7000 },
     }[surface] || { hard: 0.7, muf: 6000 };
     const muf = this._filter('lowpass', G.muf, 0.6); muf.connect(out);
     const pj = pitch * rand(0.93, 1.07);
@@ -466,6 +467,10 @@ export class AudioManager {
       case 'grass': hit(this.white, 'highpass', 3500, 0.7, 0.05, 0.05, 0.01, out); break;
       case 'leaves': for (let i = 0; i < 3; i++) hit(this.white, 'bandpass', rand(2500, 5000), 2, 0.07, 0.015, 0.01 + i * 0.012, out); break;
       case 'sand': hit(this.pink, 'lowpass', 500, 0.6, 0.25, 0.06, 0, out); break;
+      case 'wood': // 橋の板の中空な「コトッ」
+        hit(this.white, 'bandpass', 360 * pj, 4, 2.6, 0.07, gap, out);
+        hit(this.brown, 'lowpass', 200, 0.8, 0.5, 0.06, gap, out);
+        break;
       case 'snow': // 雪を踏みしめる「ギュッ」
         hit(this.pink, 'lowpass', 800, 0.7, 0.35, 0.05, 0, out);
         for (let i = 0; i < 7; i++) hit(this.white, 'bandpass', rand(1400, 3400), 3, 0.16, 0.012, 0.008 + i * 0.011 + Math.random() * 0.008, out);

@@ -1,23 +1,23 @@
 // ============================================================
 //  エントリーポイント：画面遷移・ゲームループ・各システムの統合
 // ============================================================
-import * as THREE from '../vendor/three.module.js?v=20261211-005318';
-import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261211-005318';
-import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261211-005318';
-import { SEASONS, seasonalStage } from './data/seasons.js?v=20261211-005318';
-import { saveManager } from './core/save.js?v=20261211-005318';
-import { audio } from './core/audio.js?v=20261211-005318';
-import { StageWorld } from './world/stageWorld.js?v=20261211-005318';
-import { HorseRig } from './game/horse.js?v=20261211-005318';
-import { Player } from './game/player.js?v=20261211-005318';
-import { StaminaSystem } from './game/stamina.js?v=20261211-005318';
-import { ItemManager } from './game/items.js?v=20261211-005318';
-import { collection } from './game/collection.js?v=20261211-005318';
-import { growth } from './game/growth.js?v=20261211-005318';
-import { Input } from './ui/input.js?v=20261211-005318';
-import { UI } from './ui/ui.js?v=20261211-005318';
-import { IconRenderer } from './ui/icons.js?v=20261211-005318';
-import { StageMap } from './ui/map.js?v=20261211-005318';
+import * as THREE from '../vendor/three.module.js?v=20261211-223232';
+import { GAME, QUALITY, GROWTH, GAITS, ITEMS } from './config.js?v=20261211-223232';
+import { STAGES, STAGE_MAP, TITLE_SCENE } from './data/stages.js?v=20261211-223232';
+import { SEASONS, seasonalStage } from './data/seasons.js?v=20261211-223232';
+import { saveManager } from './core/save.js?v=20261211-223232';
+import { audio } from './core/audio.js?v=20261211-223232';
+import { StageWorld } from './world/stageWorld.js?v=20261211-223232';
+import { HorseRig } from './game/horse.js?v=20261211-223232';
+import { Player } from './game/player.js?v=20261211-223232';
+import { StaminaSystem } from './game/stamina.js?v=20261211-223232';
+import { ItemManager } from './game/items.js?v=20261211-223232';
+import { collection } from './game/collection.js?v=20261211-223232';
+import { growth } from './game/growth.js?v=20261211-223232';
+import { Input } from './ui/input.js?v=20261211-223232';
+import { UI } from './ui/ui.js?v=20261211-223232';
+import { IconRenderer } from './ui/icons.js?v=20261211-223232';
+import { StageMap } from './ui/map.js?v=20261211-223232';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);

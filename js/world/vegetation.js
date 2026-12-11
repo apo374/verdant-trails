@@ -1,10 +1,10 @@
 // ============================================================
 //  植生：樹木・低木・シダ・岩（インスタンシング＋チャンク分割）と草
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
-import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261211-005318';
-import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261211-005318';
-import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
+import { mulberry32, hash2, smoothstep, clamp } from './noise.js?v=20261211-223232';
+import { mergeGeometries, foliageCards, bentTube, droopStrip, addWind, setColor } from './geo.js?v=20261211-223232';
+import { barkTexture, leafClusterTexture, frondTexture, rockTexture } from './textures.js?v=20261211-223232';
 
 // ---------------- 樹木のジオメトリ ----------------
 function broadleafGeo(seed, big = false, lo = false, bare = false) {
@@ -478,6 +478,7 @@ export class GrassField {
       d *= 1 - recipe.sandWeight(x, z);
       const wl = recipe.waterLevelAt(x, z);
       if (wl > h - 0.15) d = 0;
+      if (terrain.onBridge(x, z, 1.2)) d = 0;
       d *= 1 - smoothstep(0.6, 1.0, terrain.slopeAt(x, z));
       d *= 1 - recipe.rockiness(x, z) * 0.7;
       this.dens[ix + iz * N] = clamp(d * (stage.season?.grassDensity || 1), 0, 1);

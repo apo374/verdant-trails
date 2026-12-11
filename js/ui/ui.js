@@ -1,15 +1,15 @@
 // ============================================================
 //  UI管理：各画面（ステージ選択・図鑑・愛馬・設定）とHUD・演出
 // ============================================================
-import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261211-005318';
-import { STAGES } from '../data/stages.js?v=20261211-005318';
-import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261211-005318';
-import { collection } from '../game/collection.js?v=20261211-005318';
-import { growth } from '../game/growth.js?v=20261211-005318';
-import { saveManager } from '../core/save.js?v=20261211-005318';
-import { paperDataURL } from '../world/textures.js?v=20261211-005318';
-import { AudioManager } from '../core/audio.js?v=20261211-005318';
-import { SEASONS, SEASON_ORDER } from '../data/seasons.js?v=20261211-005318';
+import { GAME, ITEMS, GROWTH, QUALITY } from '../config.js?v=20261211-223232';
+import { STAGES } from '../data/stages.js?v=20261211-223232';
+import { ITEM_DEFS, ITEM_MAP, TREASURES, natureItemsOf } from '../data/items.js?v=20261211-223232';
+import { collection } from '../game/collection.js?v=20261211-223232';
+import { growth } from '../game/growth.js?v=20261211-223232';
+import { saveManager } from '../core/save.js?v=20261211-223232';
+import { paperDataURL } from '../world/textures.js?v=20261211-223232';
+import { AudioManager } from '../core/audio.js?v=20261211-223232';
+import { SEASONS, SEASON_ORDER } from '../data/seasons.js?v=20261211-223232';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

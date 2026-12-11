@@ -1,10 +1,10 @@
 // ============================================================
 //  ランドマーク・小物（灯台、納屋、柵、ベンチ、古木など）
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
-import { mulberry32 } from './noise.js?v=20261211-005318';
-import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261211-005318';
-import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
+import { mulberry32 } from './noise.js?v=20261211-223232';
+import { bentTube, foliageCards, mergeGeometries, addWind } from './geo.js?v=20261211-223232';
+import { barkTexture, leafClusterTexture, woodTexture, hayTexture } from './textures.js?v=20261211-223232';
 
 function bigTreeGroup(seed, tint, uniforms, hollow = false, bare = false) {
   const rnd = mulberry32(seed);
@@ -160,6 +160,7 @@ export class Props {
           const gg = new THREE.Group(); gg.add(log); place(gg, x, z, 0.6); colliders.addSegment(x - 2.2, z + 1.2, x + 2.2, z - 1.2, 0.4); break;
         }
         case 'field': if (!stage.season?.snow) this._field(x, z, terrain); break;
+        case 'bridge': this._bridge(p.bridge, terrain, colliders, !!stage.season?.snow); break;
         default: break;
       }
     }
@@ -192,6 +193,70 @@ export class Props {
           this.fenceGeos.push(new THREE.BoxGeometry(seg, 0.08, 0.05).applyMatrix4(rail.matrix));
         }
       }
+    }
+  }
+
+  // 木の橋：板張りの床（ゆるいアーチ）、側桁、手すり、橋脚
+  _bridge(b, terrain, colliders, snowy) {
+    const dx = b.bx - b.ax, dz = b.bz - b.az, L = Math.hypot(dx, dz);
+    const ux = dx / L, uz = dz / L, lx = -uz, lz = ux; // 長さ方向・横方向
+    const yAt = (t) => b.y0 + (b.y1 - b.y0) * t + b.arch * Math.sin(Math.PI * t);
+    const P = (t, lat, dy = 0) => new THREE.Vector3(b.ax + ux * L * t + lx * lat, yAt(t) + dy, b.az + uz * L * t + lz * lat);
+    const ang = Math.atan2(uz, ux);
+    const geos = [], dark = [];
+    // 床板
+    const n = Math.ceil(L / 0.34);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, t2 = Math.min(1, t + 0.01), t1 = Math.max(0, t - 0.01);
+      const slope = Math.atan2(yAt(t2) - yAt(t1), (t2 - t1) * L);
+      const o = new THREE.Object3D();
+      o.position.copy(P(t, 0, -0.06));
+      o.rotation.order = 'YZX'; o.rotation.y = -ang; o.rotation.z = slope;
+      o.updateMatrix();
+      const w = b.width * (0.98 + ((i * 37) % 5) * 0.006);
+      geos.push(new THREE.BoxGeometry(0.31, 0.09, w).applyMatrix4(o.matrix));
+    }
+    const curve = (lat, dy, steps = 16) => { const pts = []; for (let i = 0; i <= steps; i++) pts.push(P(i / steps, lat, dy).toArray()); return pts; };
+    // 側桁
+    for (const sd of [-1, 1]) dark.push(bentTube(curve(sd * (b.width / 2 - 0.05), -0.22), 0.13, 0.13, 6, { segs: 20 }));
+    // 手すりと支柱
+    const posts = Math.max(4, Math.round(L / 2.4));
+    for (const sd of [-1, 1]) {
+      const lat = sd * (b.width / 2 + 0.02);
+      geos.push(bentTube(curve(lat, 1.0), 0.05, 0.05, 6, { segs: 20 }));
+      geos.push(bentTube(curve(lat, 0.55), 0.035, 0.035, 5, { segs: 20 }));
+      for (let i = 0; i <= posts; i++) {
+        const p = P(i / posts, lat, 0);
+        geos.push(new THREE.CylinderGeometry(0.065, 0.075, 1.12, 7).translate(p.x, p.y + 0.5, p.z));
+      }
+      // 手すりは衝突判定にする（両端は入り口として開けておく）
+      const segs = 8;
+      for (let i = 0; i < segs; i++) {
+        const t0 = 0.05 + (0.9 * i) / segs, t1 = 0.05 + (0.9 * (i + 1)) / segs;
+        const a = P(t0, lat), c = P(t1, lat);
+        colliders.addSegment(a.x, a.z, c.x, c.z, 0.15);
+      }
+    }
+    // 橋脚（川の中）
+    for (const t of [0.3, 0.7]) for (const sd of [-1, 1]) {
+      const p = P(t, sd * (b.width / 2 - 0.25), -0.25);
+      const bed = terrain.heightAt(p.x, p.z) - 0.4;
+      const h = p.y - bed;
+      dark.push(new THREE.CylinderGeometry(0.16, 0.2, h, 8).translate(p.x, bed + h / 2, p.z));
+    }
+    const wood = new THREE.MeshLambertMaterial({ map: woodTexture('#8f7150') });
+    const woodDark = new THREE.MeshLambertMaterial({ map: woodTexture('#5e4630') });
+    this.group.add(new THREE.Mesh(mergeGeometries(geos), wood), new THREE.Mesh(mergeGeometries(dark), woodDark));
+    geos.forEach((g) => g.dispose()); dark.forEach((g) => g.dispose());
+    if (snowy) {
+      // 冬は床と手すりにうっすら雪
+      const sn = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.98, b.width * 0.8, 24, 1), new THREE.MeshLambertMaterial({ color: '#eef2f6', transparent: true, opacity: 0.75 }));
+      const pp = sn.geometry.attributes.position;
+      for (let i = 0; i < pp.count; i++) { const t = (pp.getX(i) + L * 0.49) / L; pp.setZ(i, -(yAt(t) + 0.0) ); }
+      sn.geometry.rotateX(Math.PI / 2);
+      sn.position.set(b.ax, 0.01, b.az); sn.rotation.y = -ang;
+      sn.geometry.translate(L * 0.5, 0, 0);
+      this.group.add(sn);
     }
   }
 

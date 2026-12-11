@@ -1,10 +1,10 @@
 // ============================================================
 //  地形：メッシュ生成・高さ取得・地面テクスチャの描画
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
-import { WORLD } from '../config.js?v=20261211-005318';
-import { Simplex, mulberry32, smoothstep, clamp } from './noise.js?v=20261211-005318';
-import { makeCanvas, detailTexture } from './textures.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
+import { WORLD } from '../config.js?v=20261211-223232';
+import { Simplex, mulberry32, smoothstep, clamp } from './noise.js?v=20261211-223232';
+import { makeCanvas, detailTexture } from './textures.js?v=20261211-223232';
 
 export class Terrain {
   constructor(recipe, stage, quality) {
@@ -36,6 +36,28 @@ export class Terrain {
     const hc = this.h[ix + 1 + (iz + 1) * N], hd = this.h[ix + 1 + iz * N];
     if (u + v <= 1) return ha + (hd - ha) * u + (hb - ha) * v;
     return hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
+  }
+
+  // 橋：点が橋の上なら床の高さを返す（margin で判定を広げられる）
+  bridgeAt(x, z, margin = 0) {
+    for (const b of this.recipe.bridges || []) {
+      const dx = b.bx - b.ax, dz = b.bz - b.az, L = Math.hypot(dx, dz);
+      const t = ((x - b.ax) * dx + (z - b.az) * dz) / (L * L);
+      const lat = Math.abs((x - b.ax) * dz - (z - b.az) * dx) / L;
+      if (t >= -0.03 && t <= 1.03 && lat <= b.width / 2 + 0.25 + margin) {
+        const tc = Math.min(1, Math.max(0, t));
+        return b.y0 + (b.y1 - b.y0) * tc + b.arch * Math.sin(Math.PI * tc);
+      }
+    }
+    return null;
+  }
+
+  onBridge(x, z, margin = 0) { return this.bridgeAt(x, z, margin) !== null; }
+
+  // 歩ける面の高さ（地形、または橋の床）
+  groundAt(x, z) {
+    const b = this.bridgeAt(x, z);
+    return b === null ? this.heightAt(x, z) : Math.max(b, this.heightAt(x, z));
   }
 
   // 勾配（m/m）
@@ -215,6 +237,7 @@ export class Terrain {
   // 足音用の地面の種類
   surfaceAt(x, z) {
     const r = this.recipe;
+    if (this.onBridge(x, z)) return 'wood';
     const h = this.heightAt(x, z);
     const wl = r.waterLevelAt(x, z);
     if (wl > -1e5 && wl - h > 0.12) return 'water';

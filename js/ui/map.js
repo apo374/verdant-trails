@@ -2,8 +2,8 @@
 //  地図：ステージの地形から地図画像を作り、ミニマップと全体地図を描く
 //  （アイテムの位置は表示しない）
 // ============================================================
-import { WORLD } from '../config.js?v=20261211-005318';
-import { clamp } from '../world/noise.js?v=20261211-005318';
+import { WORLD } from '../config.js?v=20261211-223232';
+import { clamp } from '../world/noise.js?v=20261211-223232';
 
 const PROP_LABELS = { lighthouse: '灯台', barn: '納屋', bigTree: '古木', loneTree: '一本木' };
 
@@ -60,6 +60,12 @@ export class StageMap {
       g.strokeStyle = 'rgba(250,240,215,0.75)'; g.lineWidth = p.main ? 3 : 2; g.setLineDash(p.main ? [] : [5, 4]); g.stroke();
     }
     g.setLineDash([]);
+    // 橋
+    for (const b of r.bridges || []) {
+      g.beginPath(); g.moveTo(this.px(b.ax), this.px(b.az)); g.lineTo(this.px(b.bx), this.px(b.bz));
+      g.strokeStyle = '#3a2716'; g.lineWidth = 7; g.stroke();
+      g.strokeStyle = '#b08a5a'; g.lineWidth = 4.5; g.stroke();
+    }
     // 移動できる範囲の枠
     g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1;
     g.strokeRect(this.px(-lim), this.px(-lim), this.px(lim) - this.px(-lim), this.px(lim) - this.px(-lim));
@@ -80,6 +86,7 @@ export class StageMap {
       if (w.type === 'pond') m.push({ x: w.x, z: w.z, label: stage.season && stage.season.frozenPond ? '凍った池' : '池', icon: '●' });
       if (w.type === 'river') m.push({ x: w.rx(w.fallZ), z: w.fallZ, label: '滝', icon: '◆' });
     }
+    for (const b of r.bridges || []) m.push({ x: b.cx, z: b.cz, label: '橋', icon: '◆' });
     if (r.landmarks.ford) m.push({ x: r.landmarks.ford[0], z: r.landmarks.ford[1], label: '浅瀬', icon: '●' });
     if (r.landmarks.tidepool) m.push({ x: r.landmarks.tidepool[0], z: r.landmarks.tidepool[1], label: '潮だまり', icon: '●' });
     if (r.landmarks.field) m.push({ x: r.landmarks.field[0], z: r.landmarks.field[1], label: '畑', icon: '●' });

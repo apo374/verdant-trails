@@ -1,9 +1,9 @@
 // ============================================================
 //  プレイヤー（騎乗者と馬）の操作：歩様・旋回・衝突・視点・足音
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
-import { GAITS, MOVE, WORLD } from '../config.js?v=20261211-005318';
-import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
+import { GAITS, MOVE, WORLD } from '../config.js?v=20261211-223232';
+import { clamp, lerp, smoothstep } from '../world/noise.js?v=20261211-223232';
 
 // 歩様ごとの蹄音のタイミング（1完歩を0..1としたときの位相、左右）
 // 常歩の3連打：[秒, 高さ, 強さ, 低音]
@@ -80,13 +80,13 @@ export class Player {
     // 急斜面：登る成分を取り除く
     const [gx, gz] = terrain.gradAt(nx, nz);
     const gl = Math.hypot(gx, gz);
-    if (gl > MOVE.maxSlope) {
+    if (gl > MOVE.maxSlope && !terrain.onBridge(nx, nz) && !terrain.onBridge(this.pos.x, this.pos.z)) {
       const ux = gx / gl, uz = gz / gl, up = mx * ux + mz * uz;
       if (up > 0) { mx -= ux * up; mz -= uz * up; }
     }
     this.pos.x += mx; this.pos.z += mz;
     // 深い水には入れない
-    const deep = (x, z) => recipe.waterLevelAt(x, z) - terrain.heightAt(x, z) > MOVE.wadeDepth;
+    const deep = (x, z) => !terrain.onBridge(x, z) && recipe.waterLevelAt(x, z) - terrain.heightAt(x, z) > MOVE.wadeDepth;
     if (deep(this.pos.x, this.pos.z)) {
       this.pos.copy(old);
       if (!deep(old.x + mx, old.z)) this.pos.x += mx;
@@ -116,11 +116,11 @@ export class Player {
     this.phase = (this.phase + hz * dt) % 1;
 
     // ---------- 地形に沿った高さと傾き ----------
-    const hC = terrain.heightAt(this.pos.x, this.pos.z);
-    const hF = terrain.heightAt(this.pos.x + fw.x * 1.1, this.pos.z + fw.z * 1.1);
-    const hB = terrain.heightAt(this.pos.x - fw.x * 1.1, this.pos.z - fw.z * 1.1);
+    const hC = terrain.groundAt(this.pos.x, this.pos.z);
+    const hF = terrain.groundAt(this.pos.x + fw.x * 1.1, this.pos.z + fw.z * 1.1);
+    const hB = terrain.groundAt(this.pos.x - fw.x * 1.1, this.pos.z - fw.z * 1.1);
     const rx = -fw.z, rz = fw.x;
-    const hR = terrain.heightAt(this.pos.x + rx * 0.6, this.pos.z + rz * 0.6), hL = terrain.heightAt(this.pos.x - rx * 0.6, this.pos.z - rz * 0.6);
+    const hR = terrain.groundAt(this.pos.x + rx * 0.6, this.pos.z + rz * 0.6), hL = terrain.groundAt(this.pos.x - rx * 0.6, this.pos.z - rz * 0.6);
     const ground = (hC * 2 + hF + hB) / 4;
     this.eyeY = lerp(this.eyeY, ground + MOVE.eyeHeight, 1 - Math.exp(-dt * 10));
     this.bodyPitch = lerp(this.bodyPitch, Math.atan2(hF - hB, 2.2) * 0.75, 1 - Math.exp(-dt * 6));

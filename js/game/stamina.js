@@ -1,5 +1,5 @@
 // スタミナ管理
-import { STAMINA, GROWTH } from '../config.js?v=20261211-005318';
+import { STAMINA, GROWTH } from '../config.js?v=20261211-223232';
 
 export class StaminaSystem {
   constructor(max) {

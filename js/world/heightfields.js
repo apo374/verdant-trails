@@ -2,8 +2,8 @@
 //  地形レシピ：ステージごとの地形・道・水・ランドマークを定義する
 //  stages.js の terrain.recipe からここの関数が呼ばれる
 // ============================================================
-import { Simplex, smoothstep, clamp, lerp } from './noise.js?v=20261211-005318';
-import { smoothPath, PathSet } from './paths.js?v=20261211-005318';
+import { Simplex, smoothstep, clamp, lerp } from './noise.js?v=20261211-223232';
+import { smoothPath, PathSet } from './paths.js?v=20261211-223232';
 
 const gauss = (x, z, cx, cz, s) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * s * s));
 const g1 = (v, c, s) => Math.exp(-(((v - c) / s) ** 2));
@@ -119,6 +119,7 @@ function stream(def) {
   const hw = (z) => 5.2 + 1.6 * Math.sin(z / 23) + 7 * g1(z, FALLZ + 9, 9) + 2.5 * g1(z, 55, 10);
   const depthAt = (z) => 1.45 + 1.7 * g1(z, FALLZ + 9, 9) - 1.0 * g1(z, 55, 9);
   const off = (z) => hw(z) + 7.5 + 22 * g1(z, FALLZ, 24);
+  const BZ = -130; // 上流の橋の位置
 
   const eastCtrl = [];
   for (let z = 176; z >= -178; z -= 9) eastCtrl.push([rx(z) + off(z), z]);
@@ -136,6 +137,8 @@ function stream(def) {
     { ctrl: [[rx(55) + off(55), 55], [rx(55), 56], [rx(55) - hw(55) - 7, 55]], width: 2.4 },
     { ctrl: [[rx(-86) + off(-86), -86], [rx(-80) + 18, -78], [vp[0] + 2, vp[1] - 2]], width: 2.2 },
     { ctrl: [[rx(20) + off(20), 20], [rx(22) + 30, 24], [L.eastRidge[0] - 2, L.eastRidge[1]]], width: 1.8 },
+    // 上流の橋の西岸から、下流の西側の道へつながる小道
+    { ctrl: [[rx(BZ) - hw(BZ) - 5, BZ], [rx(-110) - 24, -108], [rx(-85) - 34, -85], [rx(-60) - 40, -60], [rx(-40) - 26, -40], [rx(-30) - (hw(-30) + 7), -30]], width: 2.4 },
   ]);
   const paths = new PathSet(pathList);
 
@@ -170,6 +173,22 @@ function stream(def) {
     return h;
   };
   const inRiver = (x, z) => Math.abs(x - rx(z)) < hw(z) + 2.5;
+  // 上流の木の橋：川の流れに直交させ、両端は岸の高さに合わせる
+  const bridge = (() => {
+    const dr = (rx(BZ + 0.5) - rx(BZ - 0.5));
+    const tl = Math.hypot(dr, 1), px = 1 / tl, pz = -dr / tl; // 川に直交する向き（東向き）
+    const cx = rx(BZ), cz = BZ, lv = level(BZ);
+    const endAt = (sgn) => {
+      for (let sd = hw(BZ) + 0.5; sd < hw(BZ) + 14; sd += 0.25) {
+        const x = cx + px * sd * sgn, z = cz + pz * sd * sgn;
+        if (height(x, z) >= lv + 0.55) return [x, z];
+      }
+      return [cx + px * (hw(BZ) + 6) * sgn, cz + pz * (hw(BZ) + 6) * sgn];
+    };
+    const [ax, az] = endAt(-1), [bx, bz] = endAt(1);
+    return { ax, az, bx, bz, width: 4.0, y0: height(ax, az) + 0.15, y1: height(bx, bz) + 0.15, arch: 0.6, cx, cz };
+  })();
+  L.bridge = [bridge.cx, bridge.cz];
   const fallRocks = [];
   for (let i = 0; i < 9; i++) {
     const side = i % 2 ? 1 : -1;
@@ -181,7 +200,8 @@ function stream(def) {
     waterLevelAt: (x, z) => (inRiver(x, z) ? level(z) : -Infinity),
     water: [{ type: 'river', rx, hw, level, fallZ: FALLZ, z0: -200, z1: 200 }],
     river: { rx, hw, level, fallZ: FALLZ },
-    clearings: [{ x: vp[0], z: vp[1], r: 9 }, { x: L.start[0], z: L.start[1], r: 6 }],
+    clearings: [{ x: vp[0], z: vp[1], r: 9 }, { x: L.start[0], z: L.start[1], r: 6 }, { x: bridge.ax, z: bridge.az, r: 7 }, { x: bridge.bx, z: bridge.bz, r: 7 }],
+    bridges: [bridge],
     viewpoints: [{ x: vp[0], z: vp[1], name: '滝上の展望岩' }],
     sandWeight: (x, z) => { const d = Math.abs(x - rx(z)) - hw(z); return d > -0.5 && d < 3.2 ? 1 - smoothstep(1.5, 3.2, d) : 0; },
     rockiness: (x, z) => { const d = Math.abs(x - rx(z)) - hw(z); return Math.max(smoothstep(0.3, 0.65, n.noise(x / 14, z / 14)) * (d < 10 ? 1 : 0.4), g1(z, FALLZ, 7) * (d < 14 ? 1 : 0)); },
@@ -194,7 +214,7 @@ function stream(def) {
       };
     },
     flowerField: () => 0,
-    props: fallRocks,
+    props: [...fallRocks, { type: 'bridge', bridge }],
     surfaceDefault: 'grass',
     audio: { type: 'stream' },
   };

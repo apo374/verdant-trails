@@ -2,10 +2,10 @@
 //  アイテムの3Dモデル（すべて手続き的に生成）
 //  items.js の model.type に対応する関数を追加すれば新しい形を増やせる
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
-import { mulberry32 } from './noise.js?v=20261211-005318';
-import { droopStrip, bentTube, mergeGeometries } from './geo.js?v=20261211-005318';
-import { hayTexture, barkTexture } from './textures.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
+import { mulberry32 } from './noise.js?v=20261211-223232';
+import { droopStrip, bentTube, mergeGeometries } from './geo.js?v=20261211-223232';
+import { hayTexture, barkTexture } from './textures.js?v=20261211-223232';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.6, metalness: o.m ?? 0, emissive: o.e || '#000000', emissiveIntensity: o.ei ?? 1, transparent: !!o.t, opacity: o.op ?? 1, side: o.side || THREE.FrontSide, flatShading: !!o.flat });
 const metal = (color) => std(color, { r: 0.28, m: 1.0 });

@@ -1,5 +1,5 @@
 // ジオメトリ生成の補助関数
-import * as THREE from '../../vendor/three.module.js?v=20261211-005318';
+import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
 
 // 複数の BufferGeometry を1つに結合（position/normal/uv/color）
 export function mergeGeometries(list) {
