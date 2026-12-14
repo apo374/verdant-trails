@@ -1,14 +1,14 @@
 // ============================================================
 //  アイテム管理：配置ルールの解決・3D表示・近接判定・取得
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
-import { ITEMS, WORLD } from '../config.js?v=20261211-223232';
-import { ITEM_MAP } from '../data/items.js?v=20261211-223232';
-import { mulberry32, clamp } from '../world/noise.js?v=20261211-223232';
-import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261211-223232';
-import { sparkleTexture } from '../world/textures.js?v=20261211-223232';
-import { collection } from './collection.js?v=20261211-223232';
-import { saveManager } from '../core/save.js?v=20261211-223232';
+import * as THREE from '../../vendor/three.module.js?v=20261214-215635';
+import { ITEMS, WORLD } from '../config.js?v=20261214-215635';
+import { ITEM_MAP } from '../data/items.js?v=20261214-215635';
+import { mulberry32, clamp } from '../world/noise.js?v=20261214-215635';
+import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261214-215635';
+import { sparkleTexture } from '../world/textures.js?v=20261214-215635';
+import { collection } from './collection.js?v=20261214-215635';
+import { saveManager } from '../core/save.js?v=20261214-215635';
 
 const SPARKLE_DIST = { COMMON: 60, UNCOMMON: 52, RARE: 42, LEGENDARY: 36 };
 
@@ -83,7 +83,8 @@ export class ItemManager {
         case 'meadow': case 'flowerField': {
           const x = (rnd() * 2 - 1) * lim, z = (rnd() * 2 - 1) * lim;
           if (sp.rule === 'flowerField' && recipe.flowerField(x, z) < 0.45) return null;
-          if (sp.rule === 'meadow' && this.world.grass && this.world.grass.densAt(x, z) < 0.5) return null;
+          // 季節で草を減らしていても、元の草地を基準に判定する（冬は草の濃さが0.3倍になるため）
+          if (sp.rule === 'meadow' && this.world.grass && this.world.grass.densAt(x, z) / (stage.season?.grassDensity || 1) < 0.5) return null;
           return [x, z];
         }
         case 'near': {

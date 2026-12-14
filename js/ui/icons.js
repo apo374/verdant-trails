@@ -1,9 +1,9 @@
 // ============================================================
 //  図鑑・発見演出用のアイコンを3Dモデルからその場で描画する
 // ============================================================
-import * as THREE from '../../vendor/three.module.js?v=20261211-223232';
-import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261211-223232';
-import { HorseRig } from '../game/horse.js?v=20261211-223232';
+import * as THREE from '../../vendor/three.module.js?v=20261214-215635';
+import { buildItemModel, disposeObject } from '../world/itemModels.js?v=20261214-215635';
+import { HorseRig } from '../game/horse.js?v=20261214-215635';
 
 export class IconRenderer {
   constructor(renderer) {

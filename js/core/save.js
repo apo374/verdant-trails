@@ -1,7 +1,7 @@
 // ============================================================
 //  セーブデータ管理（localStorage／バージョン付き／破損時も起動可能）
 // ============================================================
-import { GAME, STAMINA, DEFAULT_SETTINGS } from '../config.js?v=20261211-223232';
+import { GAME, STAMINA, DEFAULT_SETTINGS } from '../config.js?v=20261214-215635';
 
 function defaults() {
   return {
